@@ -1,0 +1,1596 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>The Kowloon Reserve</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Bungee&display=swap">
+<style>
+/* Layout: one framed "screen" — scene on top, LucasArts-style verb + inventory deck below. Deliberately single dark theme (night-time Hong Kong). */
+:root{
+  --night:#110e1c; --panel:#1c1730; --panel-2:#272040; --ink:#f1e8d8; --dim:#9d93b5;
+  --neon:#ff4f7b; --amber:#f2b043; --jade:#3fd0a8; --edge:#3b3157;
+  --f-ui:"VT323","Courier New",monospace; --f-title:"Bungee","Impact",sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{background:var(--night);color:var(--ink)}
+body{font-family:var(--f-ui);font-size:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{font-family:var(--f-title);font-weight:400;font-size:clamp(18px,3vw,26px);margin:0;color:var(--amber);letter-spacing:.02em;text-wrap:balance}
+header h1 span{color:var(--neon)}
+.tools{display:flex;gap:8px}
+button{font-family:var(--f-ui);font-size:20px;background:var(--panel-2);color:var(--ink);border:2px solid var(--edge);border-radius:4px;padding:4px 12px;cursor:pointer}
+button:hover{border-color:var(--amber);color:var(--amber)}
+button:focus-visible{outline:2px solid var(--jade);outline-offset:2px}
+
+.stage{container-type:inline-size;position:relative;width:100%;aspect-ratio:800/420;max-width:100%;border:3px solid var(--edge);border-radius:6px;overflow:hidden;background:#000;user-select:none;-webkit-user-select:none}
+.stage svg{display:block;width:100%;height:100%}
+.hs{fill:transparent;cursor:crosshair}
+.floor{fill:transparent;cursor:pointer}
+body.busy .stage{cursor:progress}
+body.busy .hs,body.busy .floor{cursor:progress}
+
+#speech{position:absolute;inset:0;pointer-events:none}
+.bubble{position:absolute;transform:translate(-50%,-100%);max-width:62%;text-align:center;font-size:clamp(13px,3cqw,24px);line-height:1.05;
+  text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000,2px 2px #000,-2px -2px #000,2px -2px #000,-2px 2px #000}
+.bubble.lonny{color:#fff3c4}.bubble.fai{color:#ffb07a}.bubble.tony{color:#b9c4ff}.bubble.mae{color:#ff8fb1}.bubble.pang{color:#e2f07c}
+.bubble.narr{transform:translate(-50%,0);color:var(--ink);background:rgba(10,8,20,.82);padding:6px 12px;border:2px solid var(--edge);border-radius:4px;text-shadow:none;max-width:80%}
+.bubble.narr.ada{color:#9fe8d4}
+
+#sentence{min-height:1.2em;color:var(--jade);font-size:22px;text-align:center;letter-spacing:.03em}
+
+.deck{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:10px;background:var(--panel);border:3px solid var(--edge);border-radius:6px;padding:10px}
+#verbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-content:start}
+#verbs button{font-size:22px;padding:6px 4px;color:#8fd9c4;background:var(--panel-2)}
+#verbs button.on{color:var(--night);background:var(--jade);border-color:var(--jade)}
+#inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;align-content:start;min-height:120px}
+.slot{aspect-ratio:1;background:#120f22;border:2px solid var(--edge);border-radius:4px;display:grid;place-items:center;padding:4px;cursor:pointer;position:relative}
+.slot:hover,.slot.sel{border-color:var(--amber)}
+.slot.sel{background:#2d2310}
+.slot svg{width:100%;height:100%}
+.slot.empty{cursor:default}
+.slot.empty:hover{border-color:var(--edge)}
+.inv-empty{grid-column:1/-1;color:var(--dim);font-size:18px;align-self:center}
+
+#dialog{background:var(--panel);border:3px solid var(--edge);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:4px}
+#dialog button{text-align:left;border:none;background:none;color:#8fd9c4;font-size:22px;padding:4px 8px}
+#dialog button:hover,#dialog button:focus-visible{color:var(--amber);background:var(--panel-2)}
+
+.overlay{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;background:rgba(8,6,16,.86);text-align:center;padding:16px}
+.overlay .box{display:flex;flex-direction:column;gap:12px;align-items:center;max-width:620px}
+.overlay h2{font-family:var(--f-title);font-weight:400;color:var(--amber);font-size:clamp(20px,5cqw,46px);margin:0;line-height:1;text-wrap:balance}
+.overlay h2 small{display:block;font-family:var(--f-ui);color:var(--neon);font-size:.45em;letter-spacing:.2em;margin-bottom:8px}
+.overlay p{margin:0;font-size:clamp(13px,2.6cqw,21px);line-height:1.15;color:var(--ink)}
+.overlay .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#ending{overflow:auto}
+
+#keypad .pad{background:#2a2c33;border:3px solid #555a66;border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px;width:min(240px,70%)}
+#kpDisplay{background:#0b2a1f;color:#5dffb0;font-size:30px;letter-spacing:.3em;padding:2px 8px;border-radius:3px;min-height:1.2em}
+#keypad .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#keypad .keys button{font-size:24px;padding:4px 0;background:#3c3f48}
+
+.blink{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+.flicker{animation:flick 4s infinite}
+@keyframes flick{0%,92%,100%{opacity:1}94%{opacity:.4}96%{opacity:.9}97%{opacity:.3}}
+.steam{animation:steam 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
+@keyframes steam{0%{opacity:0;transform:translateY(6px) scaleY(.7)}40%{opacity:.6}100%{opacity:0;transform:translateY(-14px) scaleY(1.2)}}
+.rain line{animation:rain .7s linear infinite}
+@keyframes rain{from{transform:translateY(-40px)}to{transform:translateY(40px)}}
+.dance{animation:dance .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center bottom}
+@keyframes dance{from{transform:rotate(-6deg) translateY(0)}to{transform:rotate(6deg) translateY(-4px)}}
+.pulse{animation:pulse .5s ease-in-out infinite alternate}
+@keyframes pulse{from{opacity:.5}to{opacity:1}}
+#lonny .bob{transform-box:fill-box;transform-origin:center bottom}
+#lonny.walking .bob{animation:bob .32s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+#lonny .arms{transform-box:fill-box;transform-origin:center bottom}
+.stage.fighting #lonny,.stage.fight-tony .npc-tony{visibility:hidden}
+#lonny.pump .arms{animation:pump .45s ease-in-out infinite alternate}
+@keyframes pump{from{transform:scale(1)}to{transform:scale(1.05,1.07)}}
+.overlay.fight{display:block;padding:0;background:rgba(8,6,16,.5)}
+#fightSvg{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;top:8px;left:12px;right:12px;display:flex;justify-content:space-between;gap:16px;z-index:2}
+.hud .bar{flex:1;max-width:42%;display:flex;flex-direction:column;gap:3px;font-size:clamp(12px,2.4cqw,20px);color:var(--ink);text-shadow:0 0 4px #000}
+.hud .bar.foe{align-items:flex-end;text-align:right}
+.hud .track{width:100%;height:12px;background:#2b1b24;border:2px solid #000;border-radius:3px;overflow:hidden}
+.hud .fill{height:100%;background:var(--jade);transition:width .2s}
+.hud .foe .fill{background:var(--neon);margin-left:auto}
+.shake{animation:shake .22s linear}
+@keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,2px)}}
+#fightPanel{background:var(--panel);border:3px solid var(--neon);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:8px}
+#fightMsg{color:var(--amber);font-size:22px;text-align:center;min-height:1.2em}
+#fightPanel .fkeys{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#fightPanel .fkeys button{font-size:21px;padding:8px 6px}
+#fightPanel .fkeys button.punch{color:#ffb3c6}
+#fightPanel .fkeys button.block{color:#8fd9c4}
+#fightPanel .fkeys button.on{border-color:var(--jade);background:#163a32}
+#fightPanel .tip{color:var(--dim);font-size:17px;text-align:center}
+#rotateTip{display:none;color:var(--dim);font-size:17px;text-align:center}
+@media (orientation:portrait) and (max-width:620px) and (pointer:coarse){#rotateTip{display:block}}
+@media (orientation:landscape) and (max-height:520px){
+  body{padding-block:8px;font-size:17px}
+  .wrap{max-width:none;display:grid;grid-template-columns:min(64vw,calc((100dvh - 20px) * 1.9)) minmax(0,1fr);grid-auto-rows:min-content;column-gap:12px;row-gap:6px;align-items:start}
+  .stage{grid-column:1;grid-row:1 / span 8}
+  .wrap > :not(.stage){grid-column:2;min-width:0}
+  header h1,footer,#fightPanel .tip{display:none}
+  .tools{flex-wrap:wrap;gap:4px}
+  .tools button{font-size:16px;padding:2px 8px}
+  #sentence{font-size:17px}
+  .deck{grid-template-columns:1fr;padding:6px;gap:6px}
+  #verbs button{font-size:17px;padding:3px 2px}
+  #inv{grid-template-columns:repeat(auto-fill,minmax(40px,1fr));min-height:0}
+  #dialog{padding:6px}
+  #dialog button{font-size:17px;padding:2px 6px}
+  #fightPanel{padding:6px;gap:4px}
+  #fightMsg{font-size:17px}
+  #fightPanel .fkeys button{font-size:16px;padding:6px 4px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}#lonny{transition:none!important}}
+
+footer{color:var(--dim);font-size:17px;text-align:center}
+@media (max-width:620px){
+  .deck{grid-template-columns:1fr}
+  #verbs button{font-size:20px}
+  #inv{min-height:70px}
+  body{font-size:18px}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Lonny Yomnitz <span>in</span> The Kowloon Reserve</h1>
+    <div class="tools">
+      <button id="musicBtn" type="button" aria-pressed="false">Music: Off</button>
+      <button id="voiceBtn" type="button" aria-pressed="true">Voices: On</button>
+      <button id="hintBtn" type="button">Hint</button>
+      <button id="restartBtn" type="button">Restart</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <div id="scene"></div>
+    <div id="speech"></div>
+
+    <div class="overlay" id="title">
+      <div class="box">
+        <h2><small>A LAN KWAI FONG MYSTERY</small>The Kowloon Reserve</h2>
+        <p>Lonny Yomnitz is a forensic accountant in Sheung Wan. He reads the fine print, trusts the numbers and drinks his bourbon neat. Tonight the numbers are lying.</p>
+        <div class="row">
+          <button id="newBtn" type="button">New case</button>
+          <button id="contBtn" type="button" hidden>Continue</button>
+        </div>
+        <p style="color:var(--dim);font-size:17px">Pick a verb, then click something in the scene. Click an item, then a target, to use it.</p>
+      </div>
+    </div>
+
+    <div class="overlay" id="keypad" hidden>
+      <div class="pad">
+        <div id="kpDisplay"></div>
+        <div class="keys" id="kpKeys"></div>
+        <button id="kpClose" type="button">Step back</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="ending" hidden>
+      <div class="box">
+        <h2><small>CASE CLOSED</small>The Kowloon Reserve</h2>
+        <p>Inspector Wong arrived eight minutes later. Victor Pang had been pouring six-month-old grain whiskey at HK$300 a glass and pushing dirty money through 12,000 sales that never happened.</p>
+        <p>In his safe were the last 37 genuine bottles of Kowloon Reserve 1997. The court returned them to Ada Chau. A week later one arrived at Lonny's office with a note: <em>"For the only man in Hong Kong who reads the fine print."</em></p>
+        <p>Gerald was not offered a glass.</p>
+        <p style="color:var(--neon)">Lonny Yomnitz will return in THE MACAU MARGIN CALL.</p>
+        <button id="againBtn" type="button">Play again</button>
+      </div>
+    </div>
+
+    <div class="overlay fight" id="fight" hidden>
+      <svg id="fightSvg" viewBox="0 0 800 420" aria-label="Fight"></svg>
+      <div class="hud">
+        <div class="bar"><span>Lonny</span><div class="track"><div class="fill" id="hpL" style="width:100%"></div></div></div>
+        <div class="bar foe"><span id="foeName">Foe</span><div class="track"><div class="fill" id="hpF" style="width:100%"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="sentence">&nbsp;</div>
+  <div id="rotateTip">Tip: turn your phone sideways for a bigger scene.</div>
+
+  <div class="deck" id="deck">
+    <div id="verbs"></div>
+    <div id="inv"></div>
+  </div>
+  <div id="dialog" hidden></div>
+  <div id="fightPanel" hidden>
+    <div id="fightMsg"></div>
+    <div class="fkeys">
+      <button type="button" class="punch" data-f="ph">Punch high (Q)</button>
+      <button type="button" class="block" data-f="bh">Block high (W)</button>
+      <button type="button" class="punch" data-f="pl">Punch low (A)</button>
+      <button type="button" class="block" data-f="bl">Block low (S)</button>
+    </div>
+    <div class="tip">Watch his wind-up and block at the same height. Punch where his guard isn't.</div>
+  </div>
+
+  <footer>Progress saves in this browser. Stuck? <a href="walkthrough.html" style="color:var(--jade)">Walkthrough</a></footer>
+</div>
+
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const sceneEl = $('#scene'), speechEl = $('#speech'), sentenceEl = $('#sentence');
+const verbsEl = $('#verbs'), invEl = $('#inv'), dlgEl = $('#dialog'), deckEl = $('#deck');
+
+const fresh = () => ({scene:'office', inv:[], f:{}, x:420, face:1});
+let S = fresh();
+let verb = 'walk', item = null, hover = null, busy = false, skip = null;
+
+const has = id => S.inv.includes(id);
+const give = id => { if (!has(id)) S.inv.push(id); renderInv(); };
+const take = id => { S.inv = S.inv.filter(i => i !== id); renderInv(); };
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const save = () => { try { localStorage.setItem('lonny-kr', JSON.stringify(S)); } catch (e) {} };
+const load = () => { try { const v = JSON.parse(localStorage.getItem('lonny-kr')); return v && v.scene ? v : null; } catch (e) { return null; } };
+
+/* ---------------- Art ---------------- */
+const SKIN = '#e8b98e';
+const LSH = '#f3f0e6', LLINE = '#b97f55', LMUS = '#d9a477';
+const SHO = {L:[-31,-112], R:[31,-112]};
+const ARMS = {
+  idle:   {L:{e:[-39,-84], h:[-37,-57]}, R:{e:[39,-84], h:[37,-57]}},
+  cross:  {L:{e:[-32,-80], h:[13,-68]}, R:{e:[32,-80], h:[-13,-68]}},
+  chest:  {L:{e:[-50,-104], h:[-30,-124]}, R:{e:[50,-104], h:[30,-124]}},
+  high:   {L:{e:[-42,-146], h:[-14,-180]}, R:{e:[42,-146], h:[14,-180]}},
+  toss:   {L:{e:[-52,-124], h:[-74,-146]}, R:{e:[39,-84], h:[37,-57]}},
+  pose0:  {L:{e:[-60,-110], h:[-61,-152]}, R:{e:[60,-110], h:[61,-152]}, flex:1, name:'double biceps'},
+  pose1:  {L:{e:[-48,-90], h:[-9,-80]}, R:{e:[48,-90], h:[9,-80]}, flex:1, name:'most muscular'},
+  pose2:  {L:{e:[-54,-96], h:[-25,-70]}, R:{e:[54,-96], h:[25,-70]}, flex:1, wide:1, name:'lat spread'},
+  pose3:  {L:{e:[-54,-96], h:[-25,-70]}, R:{e:[60,-110], h:[61,-152]}, flex:1, name:'single bicep'},
+  pose4:  {L:{e:[-52,-150], h:[-12,-158]}, R:{e:[52,-150], h:[12,-158]}, flex:1, behind:1, name:'hands behind head'},
+  gHigh:  {L:{e:[-9,-86], h:[15,-118]}, R:{e:[41,-90], h:[45,-126]}},
+  gLow:   {L:{e:[-5,-82], h:[19,-74]}, R:{e:[45,-82], h:[57,-66]}},
+  pHigh:  {L:{e:[-9,-86], h:[15,-118]}, R:{e:[67,-114], h:[103,-118]}},
+  pLow:   {L:{e:[-5,-82], h:[19,-74]}, R:{e:[67,-86], h:[103,-80]}},
+  hurt:   {L:{e:[-51,-136], h:[-61,-164]}, R:{e:[25,-140], h:[17,-168]}},
+};
+const FRAMES = {
+  dressed:{shirt:'on', arms:'idle', back:1},
+  off1:{shirt:'on', arms:'cross'},
+  off2:{shirt:'chest', arms:'chest'},
+  off3:{shirt:'head', arms:'high'},
+  toss:{shirt:'hand', arms:'toss'},
+  fGH:{shirt:'on', arms:'gHigh'}, fGL:{shirt:'on', arms:'gLow'}, fPH:{shirt:'on', arms:'pHigh'}, fPL:{shirt:'on', arms:'pLow'}, fHurt:{shirt:'on', arms:'hurt'},
+};
+function limb(sh, el, ha, sleeve, flex, sgn) {
+  const ln = (p, q, c, w) => `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const vx = el[0] - sh[0], vy = el[1] - sh[1], len = Math.hypot(vx, vy) || 1;
+  let px = -vy / len, py = vx / len;
+  if (Math.abs(py) > 0.35 ? py > 0 : px * sgn < 0) { px = -px; py = -py; }
+  const mx = sh[0] + vx * 0.5 + px * (flex ? 6 : 3), my = sh[1] + vy * 0.5 + py * (flex ? 6 : 3);
+  return ln(sh, el, LLINE, 21) + ln(sh, el, sleeve ? LSH : SKIN, 19) +
+    (sleeve ? '' : `<circle cx="${mx}" cy="${my}" r="${flex ? 10 : 7.5}" fill="${SKIN}" stroke="${LLINE}" stroke-width="1"/><circle cx="${mx}" cy="${my}" r="${flex ? 8.8 : 6.5}" fill="${SKIN}"/>`) +
+    ln(el, ha, LLINE, 17) + ln(el, ha, SKIN, 15) +
+    (sleeve ? `<circle cx="${el[0]}" cy="${el[1]}" r="10" fill="${LSH}"/>` : '') +
+    `<circle cx="${ha[0]}" cy="${ha[1]}" r="7.5" fill="${SKIN}" stroke="${LLINE}" stroke-width="1"/>` +
+    (flex && ha[1] < el[1] - 20 ? `<g stroke="#ffe27a" stroke-width="2" class="blink"><line x1="${mx}" y1="${my - 16}" x2="${mx}" y2="${my - 24}"/><line x1="${mx - 10 * sgn}" y1="${my - 12}" x2="${mx - 15 * sgn}" y2="${my - 18}"/><line x1="${mx + 10 * sgn}" y1="${my - 12}" x2="${mx + 15 * sgn}" y2="${my - 18}"/></g>` : '');
+}
+function lonnySVG(frame = 'dressed') {
+  const F = FRAMES[frame] || {shirt:'off', arms:frame};
+  const A = ARMS[F.arms], flex = !!A.flex, sleeve = F.shirt === 'on';
+  const torso = A.wide ? 'M-43 -112 Q-45 -121 -24 -123 L24 -123 Q45 -121 43 -112 L22 -62 L-22 -62 Z' : 'M-36 -112 Q-38 -121 -24 -123 L24 -123 Q38 -121 36 -112 L22 -62 L-22 -62 Z';
+  const vest = 'M-27 -110 L-9 -110 L0 -95 L9 -110 L27 -110 L21 -62 L-21 -62Z';
+  const tie = '<path d="M-3 -116 L3 -116 L5 -80 L0 -72 L-5 -80 Z" fill="#d9a13b"/>';
+  const arms = `<g class="arms">${limb(SHO.L, A.L.e, A.L.h, sleeve, flex, -1)}${limb(SHO.R, A.R.e, A.R.h, sleeve, flex, 1)}</g>`;
+  const abs = [0,1,2].map(r => [-11.5, 1.5].map(x => `<rect x="${x}" y="${-92 + r * 10}" width="10" height="8" rx="3" fill="${LMUS}" stroke="${LLINE}" stroke-width="1"/>`).join('')).join('');
+  const dressedT = `<path d="${torso}" fill="${LSH}"/><path d="${vest}" fill="#7a2335"/>
+    <path d="M-22 -99 Q-12 -91 -3 -98 M3 -98 Q12 -91 22 -99" stroke="#561525" stroke-width="1.5" fill="none"/>
+    <circle cx="0" cy="-86" r="1.6" fill="#d8c9a0"/><circle cx="0" cy="-77" r="1.6" fill="#d8c9a0"/><circle cx="0" cy="-68" r="1.6" fill="#d8c9a0"/>
+    <path d="M-10 -123 L0 -112 L10 -123Z" fill="#fff"/>${tie}
+    <rect x="13" y="-104" width="7" height="9" fill="#2a2a2a"/><rect x="14" y="-107" width="2" height="5" fill="#d33"/>`;
+  const bareT = `<path d="${torso}" fill="${SKIN}"/>
+    <path d="M${A.wide ? -43 : -36} -112 L-22 -62 L-17 -62 L-28 -108Z M${A.wide ? 43 : 36} -112 L22 -62 L17 -62 L28 -108Z" fill="${LMUS}"/>
+    <path d="M-25 -112 Q-12 -116 -1 -110 L-1 -97 Q-12 -91 -25 -98Z" fill="${LMUS}" stroke="${LLINE}" stroke-width="1"/>
+    <path d="M25 -112 Q12 -116 1 -110 L1 -97 Q12 -91 25 -98Z" fill="${LMUS}" stroke="${LLINE}" stroke-width="1"/>
+    ${abs}<path d="M-16 -64 Q-6 -70 -2 -62 M16 -64 Q6 -70 2 -62" stroke="${LLINE}" stroke-width="1" fill="none"/>${tie}`;
+  const head = `<rect x="-8" y="-126" width="16" height="10" fill="${SKIN}"/>
+  <ellipse cx="0" cy="-137" rx="17" ry="19" fill="${SKIN}"/>
+  <ellipse cx="-4" cy="-152" rx="6" ry="2.6" fill="#fff6e8" opacity=".55"/>
+  <ellipse cx="-17" cy="-134" rx="3" ry="5" fill="#dba97c"/>
+  <path d="M-15 -137 Q-18 -117 -8 -105 Q2 -97 12 -105 Q21 -117 17 -137 Q15 -128 11 -126 L-6 -126 Q-12 -128 -15 -137Z" fill="#2a2420"/>
+  <path d="M-1 -126 Q6 -131 14 -126 Q7 -124 -1 -126Z" fill="#2a2420"/>
+  <path d="M-11 -128 Q-9 -113 1 -105 M14 -126 Q15 -114 8 -105 M2 -118 L2 -108" stroke="#4a3f38" stroke-width="1" fill="none"/>
+  <path d="M-19 -148 L18 -148 L33 -139 L-6 -138 Z" fill="#3fd0a8" opacity=".8"/>
+  <circle cx="-3" cy="-134" r="5.5" fill="#cfe9ff" fill-opacity=".25" stroke="#1d1d1d" stroke-width="2"/>
+  <circle cx="11" cy="-134" r="5.5" fill="#cfe9ff" fill-opacity=".25" stroke="#1d1d1d" stroke-width="2"/>
+  <line x1="2.5" y1="-134" x2="5.5" y2="-134" stroke="#1d1d1d" stroke-width="2"/>
+  <circle cx="-2" cy="-134" r="1.6" fill="#1d1d1d"/><circle cx="12" cy="-134" r="1.6" fill="#1d1d1d"/>
+  <path d="M2 -122 Q6 -120 10 -122" stroke="#c98a6a" stroke-width="2" fill="none"/>`;
+  let shirtLayer = '';
+  if (F.shirt === 'chest') shirtLayer = `<path d="M-40 -126 Q0 -132 40 -126 L37 -92 Q0 -86 -37 -92Z" fill="${LSH}"/><path d="M-27 -123 Q0 -128 27 -123 L25 -95 Q0 -90 -25 -95Z" fill="#7a2335"/><path d="M-38 -110 Q0 -104 38 -110" stroke="#d8d2c4" stroke-width="2" fill="none"/>`;
+  if (F.shirt === 'head') shirtLayer = `<path d="M-28 -186 Q0 -194 28 -186 L26 -118 Q0 -110 -26 -118Z" fill="${LSH}"/><path d="M-18 -180 Q0 -186 18 -180 L16 -122 Q0 -116 -16 -122Z" fill="#7a2335"/><path d="M-26 -150 Q0 -142 26 -150 M-24 -132 Q0 -126 24 -132" stroke="#d8d2c4" stroke-width="2" fill="none"/>`;
+  if (F.shirt === 'hand') shirtLayer = `<g transform="translate(-80 -150) rotate(-20)"><path d="M-18 -12 Q0 -20 18 -12 L16 18 Q0 24 -16 18Z" fill="${LSH}"/><path d="M-10 -8 Q0 -12 10 -8 L8 14 Q0 18 -8 14Z" fill="#7a2335"/><path d="M-18 -10 L-30 4 M18 -10 L30 6" stroke="${LSH}" stroke-width="9" stroke-linecap="round"/></g>`;
+  const back = F.back || A.behind;
+  return `<g class="bob">
+  <rect x="-17" y="-62" width="14" height="60" fill="#2c2f3a"/><rect x="3" y="-62" width="14" height="60" fill="#2c2f3a"/>
+  <rect x="-21" y="-5" width="20" height="7" rx="3" fill="#121212"/><rect x="2" y="-5" width="21" height="7" rx="3" fill="#121212"/>
+  <rect x="-22" y="-66" width="44" height="6" fill="#1a1a1a"/><rect x="-3" y="-66" width="6" height="6" fill="#c9a45a"/>
+  ${back ? arms : ''}
+  ${F.shirt === 'on' ? dressedT : bareT}
+  ${F.shirt === 'chest' ? shirtLayer + head + arms : F.shirt === 'head' ? head + shirtLayer + arms : (back ? head : arms + head) + shirtLayer}
+  </g>`;
+}
+function fai(x) {
+  return `<g transform="translate(${x},0)">
+  <rect x="-40" y="222" width="13" height="44" rx="6" fill="#d9a77c"/><rect x="27" y="222" width="13" height="44" rx="6" fill="#d9a77c"/>
+  <rect x="-27" y="214" width="54" height="80" rx="15" fill="#f4f1e8"/>
+  <rect x="-21" y="240" width="42" height="54" fill="#d8d2bd"/>
+  <rect x="-3" y="208" width="6" height="8" fill="#d9a77c"/>
+  <circle cx="0" cy="190" r="22" fill="#d9a77c"/>
+  <path d="M-22 186 Q-21 166 0 166 Q21 166 22 186 Q12 176 0 177 Q-12 176 -22 186Z" fill="#dedede"/>
+  <rect x="-20" y="160" width="40" height="9" rx="3" fill="#ffffff"/>
+  <circle cx="-7" cy="190" r="2.4" fill="#222"/><circle cx="7" cy="190" r="2.4" fill="#222"/>
+  <path d="M-10 198 Q0 195 10 198" stroke="#888" stroke-width="3" fill="none"/>
+  <path d="M-7 204 Q0 210 7 204" stroke="#6b3b2a" stroke-width="2" fill="none"/>
+  </g>`;
+}
+function tony(x) {
+  return `<g class="npc-tony" transform="translate(${x},0)">
+  <rect x="-24" y="328" width="21" height="70" fill="#101015"/><rect x="3" y="328" width="21" height="70" fill="#101015"/>
+  <rect x="-28" y="392" width="26" height="8" rx="3" fill="#000"/><rect x="2" y="392" width="26" height="8" rx="3" fill="#000"/>
+  <rect x="-40" y="232" width="80" height="104" rx="16" fill="#1c1c26"/>
+  <path d="M-11 232 L11 232 L0 266Z" fill="#ececec"/>
+  <rect x="-52" y="238" width="17" height="82" rx="8" fill="#1c1c26"/><rect x="35" y="238" width="17" height="82" rx="8" fill="#1c1c26"/>
+  <circle cx="-44" cy="322" r="8" fill="#c58c62"/><circle cx="44" cy="322" r="8" fill="#c58c62"/>
+  <rect x="-9" y="222" width="18" height="12" fill="#c58c62"/>
+  <ellipse cx="0" cy="204" rx="25" ry="27" fill="#c58c62"/>
+  <ellipse cx="-8" cy="186" rx="8" ry="4" fill="#e0aa80"/>
+  <rect x="-20" y="197" width="40" height="10" rx="3" fill="#060606"/>
+  <path d="M-8 218 L8 218" stroke="#7a4b30" stroke-width="3"/>
+  <path d="M24 206 q6 2 4 12" stroke="#333" stroke-width="2" fill="none"/>
+  </g>`;
+}
+function mae(x, dancing) {
+  return `<g transform="translate(${x},0)"><g class="${dancing ? 'dance' : ''}">
+  <rect x="-38" y="226" width="12" height="46" rx="6" fill="#e6b48f" transform="rotate(${dancing ? -40 : 10} -32 228)"/>
+  <rect x="26" y="226" width="12" height="46" rx="6" fill="#e6b48f" transform="rotate(${dancing ? 40 : -10} 32 228)"/>
+  <path d="M-27 292 L-23 224 Q0 212 23 224 L27 292Z" fill="#f2ede4"/>
+  <path d="M-24 292 L-20 232 L-6 232 L0 262 L6 232 L20 232 L24 292Z" fill="#20202a"/>
+  <rect x="-4" y="226" width="8" height="5" fill="#b21f3a"/>
+  <rect x="-4" y="206" width="8" height="10" fill="#e6b48f"/>
+  <circle cx="0" cy="192" r="19" fill="#e6b48f"/>
+  <path d="M-22 202 Q-24 170 0 168 Q24 170 22 202 L16 202 Q16 184 0 182 Q-16 184 -16 202Z" fill="#231418"/>
+  <circle cx="-6" cy="194" r="2" fill="#222"/><circle cx="6" cy="194" r="2" fill="#222"/>
+  <path d="M-4 202 Q0 205 4 202" stroke="#c8243f" stroke-width="2.5" fill="none"/>
+  <circle cx="-19" cy="203" r="3" fill="#3fd0a8"/><circle cx="19" cy="203" r="3" fill="#3fd0a8"/>
+  </g></g>`;
+}
+function pang(x) {
+  return `<g transform="translate(${x},0)">
+  <rect x="-20" y="320" width="18" height="78" fill="#f2efe8"/><rect x="2" y="320" width="18" height="78" fill="#f2efe8"/>
+  <rect x="-24" y="392" width="22" height="8" rx="3" fill="#6b3b1e"/><rect x="2" y="392" width="22" height="8" rx="3" fill="#6b3b1e"/>
+  <rect x="-30" y="238" width="60" height="92" rx="12" fill="#f7f4ec"/>
+  <path d="M-8 238 L8 238 L0 262Z" fill="#30303a"/><path d="M-6 252 L6 252 L0 268Z" fill="#111"/>
+  <rect x="-40" y="244" width="12" height="72" rx="6" fill="#f7f4ec"/><rect x="28" y="244" width="12" height="72" rx="6" fill="#f7f4ec"/>
+  <circle cx="-34" cy="318" r="6" fill="#ddb08a"/><circle cx="34" cy="318" r="6" fill="#ddb08a"/>
+  <ellipse cx="0" cy="214" rx="19" ry="22" fill="#ddb08a"/>
+  <path d="M-19 210 Q-18 190 0 190 Q20 190 19 206 Q8 196 -19 210Z" fill="#0d0d0d"/>
+  <path d="M-8 226 Q0 246 8 226 Z" fill="#e8e8e8"/>
+  <path d="M-10 222 Q0 218 10 222" stroke="#e8e8e8" stroke-width="3" fill="none"/>
+  <circle cx="-6" cy="212" r="2" fill="#111"/><circle cx="6" cy="212" r="2" fill="#111"/>
+  <path d="M-11 205 L-3 207 M3 207 L11 205" stroke="#111" stroke-width="2"/>
+  </g>`;
+}
+function exitArrow(x, y, label, left = true) {
+  return `<g opacity=".85"><text x="${x}" y="${y}" fill="#3fd0a8" font-family="VT323" font-size="22" text-anchor="${left ? 'start' : 'end'}">${left ? '◂ ' + label : label + ' ▸'}</text></g>`;
+}
+function windows(x0, y0, cols, rows, seed) {
+  let s = '', n = seed;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    n = (n * 9301 + 49297) % 233280;
+    if (n / 233280 > 0.45) s += `<rect x="${x0 + c * 10}" y="${y0 + r * 12}" width="5" height="6" fill="${n % 3 ? '#f5d77a' : '#8fd9ff'}" opacity=".8"/>`;
+  }
+  return s;
+}
+
+/* ---------------- Scenes ---------------- */
+const SC = {};
+
+SC.office = {
+  min: 40, max: 740,
+  chars: {},
+  art: () => {
+    const f = S.f;
+    return `<defs><linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1030"/><stop offset="1" stop-color="#43204d"/></linearGradient>
+    <radialGradient id="lamp" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".45"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient></defs>
+    <rect width="800" height="300" fill="#2a2238"/>
+    <rect y="232" width="800" height="68" fill="#221a2d"/><rect y="228" width="800" height="5" fill="#3d3250"/>
+    <rect y="300" width="800" height="120" fill="#4a3426"/>
+    <g stroke="#3b281d" stroke-width="2"><line x1="0" y1="325" x2="800" y2="325"/><line x1="0" y1="352" x2="800" y2="352"/><line x1="0" y1="384" x2="800" y2="384"/></g>
+    <ellipse cx="400" cy="330" rx="170" ry="18" fill="#ff4f7b" opacity=".08"/>
+    <rect x="300" y="40" width="200" height="160" fill="url(#sky1)"/>
+    <g fill="#141834">
+      <rect x="305" y="120" width="30" height="80"/><rect x="338" y="95" width="24" height="105"/><rect x="365" y="130" width="40" height="70"/>
+      <rect x="408" y="80" width="22" height="120"/><rect x="478" y="110" width="22" height="90"/>
+    </g>
+    ${windows(310, 125, 3, 6, 7)}${windows(341, 100, 2, 8, 11)}${windows(368, 135, 4, 5, 3)}${windows(411, 86, 2, 9, 5)}
+    <g class="flicker"><rect x="440" y="58" width="34" height="96" rx="4" fill="#2a0d1a" stroke="#ff4f7b" stroke-width="3"/>
+    <text x="457" y="98" fill="#ff4f7b" font-size="26" text-anchor="middle">大</text><text x="457" y="138" fill="#ff4f7b" font-size="26" text-anchor="middle">押</text></g>
+    <g class="rain" stroke="#9fb6ff" stroke-width="1" opacity=".35"><line x1="320" y1="60" x2="316" y2="76"/><line x1="380" y1="90" x2="376" y2="106"/><line x1="430" y1="150" x2="426" y2="166"/><line x1="490" y1="70" x2="486" y2="86"/><line x1="350" y1="160" x2="346" y2="176"/></g>
+    <rect x="300" y="40" width="200" height="160" fill="none" stroke="#5a4a3a" stroke-width="8"/><line x1="400" y1="40" x2="400" y2="200" stroke="#5a4a3a" stroke-width="5"/>
+    <rect x="292" y="198" width="216" height="8" fill="#5a4a3a"/>
+    <rect x="40" y="40" width="112" height="78" fill="#e8dcc0" stroke="#6b5537" stroke-width="4"/>
+    <text x="96" y="66" font-family="VT323" font-size="13" fill="#3a2c1c" text-anchor="middle">DEBITS BY THE</text>
+    <text x="96" y="82" font-family="VT323" font-size="13" fill="#3a2c1c" text-anchor="middle">WINDOW, CREDITS</text>
+    <text x="96" y="98" font-family="VT323" font-size="13" fill="#3a2c1c" text-anchor="middle">BY THE DOOR</text>
+    <rect x="30" y="155" width="112" height="7" fill="#6b4a2f"/>
+    <rect x="50" y="106" width="22" height="49" rx="4" fill="#c58a3c" fill-opacity=".25" stroke="#c58a3c" stroke-opacity=".6"/>
+    <rect x="56" y="92" width="10" height="16" fill="#c58a3c" fill-opacity=".25" stroke="#c58a3c" stroke-opacity=".6"/>
+    <rect x="52" y="122" width="18" height="14" fill="#efe1bf" opacity=".7"/>
+    ${f.flask ? '' : `<rect x="96" y="128" width="26" height="27" rx="6" fill="#a3a9ae"/><rect x="104" y="122" width="10" height="7" fill="#7b8085"/>`}
+    <path d="M250 200 L310 200 L330 280 L230 280Z" fill="url(#lamp)"/>
+    <rect x="110" y="278" width="232" height="12" fill="#7a5234"/><rect x="120" y="290" width="212" height="76" fill="#5a3b24"/>
+    <rect x="132" y="300" width="80" height="26" fill="none" stroke="#3e2818" stroke-width="2"/><rect x="240" y="300" width="80" height="26" fill="none" stroke="#3e2818" stroke-width="2"/>
+    <rect x="276" y="270" width="12" height="8" fill="#b8902e"/><rect x="280" y="232" width="4" height="40" fill="#b8902e"/>
+    <path d="M258 214 Q282 196 306 214 L300 222 L264 222Z" fill="#1f7a55"/>
+    <rect x="138" y="262" width="46" height="16" rx="2" fill="#1c1c1c"/><rect x="144" y="265" width="18" height="5" fill="#333"/>
+    <circle cx="176" cy="270" r="3.4" fill="#ff3b3b" class="${f.heard ? '' : 'blink'}"/>
+    ${f.calc ? '' : `<rect x="200" y="266" width="30" height="12" rx="2" fill="#2d2d2d"/><rect x="204" y="268" width="14" height="4" fill="#9fd8a8"/>`}
+    <path d="M300 280 L330 280 L326 262 L304 262Z" fill="#b5553a"/>
+    <rect x="309" y="222" width="13" height="42" rx="6.5" fill="#4f8a3d"/><rect x="321" y="236" width="9" height="16" rx="4.5" fill="#4f8a3d"/><rect x="300" y="240" width="9" height="14" rx="4.5" fill="#4f8a3d"/>
+    <g stroke="#cfe6b0" stroke-width="1"><line x1="312" y1="230" x2="309" y2="228"/><line x1="319" y1="242" x2="323" y2="240"/><line x1="312" y1="252" x2="309" y2="252"/></g>
+    ${f.key ? '' : `<circle cx="306" cy="275" r="2.4" fill="#ffd76a" class="blink"/>`}
+    <rect x="560" y="190" width="86" height="172" fill="#6d7481"/>
+    <rect x="566" y="250" width="74" height="50" fill="#5f6672"/><rect x="566" y="306" width="74" height="50" fill="#5f6672"/>
+    <rect x="593" y="272" width="20" height="5" fill="#c9ced6"/><rect x="593" y="328" width="20" height="5" fill="#c9ced6"/>
+    ${f.cab ? `<rect x="560" y="200" width="86" height="44" fill="#3e434c"/><rect x="552" y="210" width="102" height="44" fill="#7b8390"/><rect x="593" y="228" width="20" height="5" fill="#c9ced6"/>`
+            : `<rect x="566" y="196" width="74" height="48" fill="#5f6672"/><rect x="593" y="216" width="20" height="5" fill="#c9ced6"/><circle cx="620" cy="218" r="3" fill="#2b2b2b"/>`}
+    <rect x="680" y="110" width="96" height="252" fill="#5a3b24"/><rect x="692" y="128" width="72" height="92" fill="#c9d6d8" opacity=".55"/>
+    <text x="728" y="160" font-family="VT323" font-size="14" fill="#2a2a2a" text-anchor="middle">L. YOMNITZ</text>
+    <text x="728" y="176" font-family="VT323" font-size="11" fill="#2a2a2a" text-anchor="middle">FORENSIC</text>
+    <text x="728" y="188" font-family="VT323" font-size="11" fill="#2a2a2a" text-anchor="middle">ACCOUNTANT</text>
+    <circle cx="694" cy="250" r="5" fill="#d1aa4a"/>
+    ${f.file ? '' : `<g transform="rotate(-8 645 386)"><rect x="625" y="376" width="42" height="22" fill="#efe6d0"/><path d="M625 376 L646 389 L667 376" stroke="#b7a98a" fill="none" stroke-width="1.5"/></g>`}`;
+  },
+  hs: [
+    {id:'window', name:'window', x:300, y:40, w:200, h:160, walk:400,
+      look:"Sheung Wan at night. Neon, rain, and somewhere out there a balance sheet that doesn't balance."},
+    {id:'poster', name:'framed motto', x:40, y:40, w:112, h:78, walk:110,
+      look:"'Debits by the window, credits by the door.' My mother's advice. She was also an accountant. She was also confusing."},
+    {id:'bottle', name:'empty bourbon bottle', x:46, y:90, w:30, h:66, walk:100,
+      look:"A twelve-year Kentucky straight, drained to the last drop. I'd call it a tragedy, but tragedies have a third act.",
+      pick:"It's empty. Carrying it around would only make me sad in more places."},
+    {id:'flask', name:'hip flask', x:92, y:118, w:34, h:40, walk:120, vis:() => !S.f.flask,
+      look:"My grandfather's pewter hip flask. Empty, like most of my evenings.",
+      pick: async () => { S.f.flask = 1; give('flask'); render(); await say('lonny', "Grandpa's flask. You never know when you'll need to carry a sample home."); }},
+    {id:'machine', name:'answering machine', x:134, y:256, w:54, h:24, walk:170,
+      look: () => S.f.heard ? "No new messages. Even the machine has given up on my social life." : "The message light is blinking. Either a new case or the dentist again.",
+      use: () => playMessage(), pick:"It's wired to the wall. Also, it's from 1994 and fragile, like me."},
+    {id:'calc', name:'calculator', x:198, y:262, w:36, h:18, walk:210, vis:() => !S.f.calc,
+      look:"My calculator. Twelve digits, solar powered. It has never once lied to me.",
+      pick: async () => { S.f.calc = 1; give('calc'); render(); await say('lonny', "Never leave home without it."); }},
+    {id:'lamp', name:"banker's lamp", x:256, y:196, w:52, h:80, walk:270,
+      look:"A green banker's lamp. Mandatory equipment for anyone who reads spreadsheets after 9 p.m.",
+      use:"I'll leave it on. The dark is where the errors hide."},
+    {id:'cactus', name:'Gerald the cactus', x:298, y:220, w:36, h:62, walk:310,
+      look: () => S.f.key ? "Gerald. Spikier than usual. He knows what I did." : "Gerald, my cactus. He guards the spare key to my filing cabinet. Something glints in his pot.",
+      pick: async () => { if (S.f.key) return say('lonny', "Gerald and I have an understanding now. It's mostly scar tissue.");
+        S.f.key = 1; give('key'); render(); await say('lonny', "OW. Gerald gives up the spare key, but he will remember this."); },
+      talk: async () => { await say('lonny', "Gerald, any thoughts on the case?"); await say('lonny', "...The strong, silent type. Like a good bourbon."); }},
+    {id:'cabinet', name:'filing cabinet', x:554, y:190, w:96, h:172, walk:600,
+      look: () => S.f.cab ? "Tax returns going back to 2009, filed by colour. I'm a professional." : "My filing cabinet. Locked, because I've met people.",
+      use: () => S.f.cab ? say('lonny', "I've already taken what I need.") : say('lonny', "Locked. The key's somewhere safe. Somewhere spiky."),
+      with: { key: async () => { S.f.cab = 1; take('key'); give('loupe'); render();
+        await say('lonny', "Click. Inside: tax returns, a stress ball, and my jeweller's loupe. I'll take the loupe."); } }},
+    {id:'envelope', name:'envelope', x:620, y:370, w:52, h:32, walk:600, vis:() => !S.f.file,
+      look:"Someone slid an envelope under my door. Either a case or another parking ticket.",
+      pick: async () => { S.f.file = 1; give('file'); render();
+        await say('lonny', "It's from Ada Chau. Invoices from a bar called The Copper Still, plus a note.");
+        await say('lonny', "'Henry made exactly 200 bottles of Kowloon Reserve 1997. This bar sold 12,000 of them this year.'");
+        await say('lonny', "Two hundred bottles, twelve thousand sales. Either it's a miracle or it's fraud, and I don't do miracles."); }},
+    {id:'door', name:'door to Lan Kwai Fong', x:680, y:110, w:96, h:252, walk:730,
+      look:"My door. My name on it, spelled correctly for once.", exit: async () => {
+      if (!S.f.heard) return say('lonny', "That message light is blinking at me like it's owed money. I should listen first.");
+      if (!S.f.file) return say('lonny', "There's an envelope on the floor. Ignoring paperwork goes against everything I believe.");
+      goScene('street', 70); }},
+  ]
+};
+
+SC.street = {
+  min: 40, max: 640,
+  chars: { fai:{x:150, y:150}, tony:{x:705, y:168} },
+  art: () => `<defs><linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070a1e"/><stop offset="1" stop-color="#3b1840"/></linearGradient>
+    <linearGradient id="wet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2236"/><stop offset="1" stop-color="#15121e"/></linearGradient></defs>
+    <rect width="800" height="300" fill="url(#sky2)"/>
+    <g fill="#120f24"><rect x="0" y="40" width="90" height="260"/><rect x="95" y="80" width="120" height="220"/><rect x="230" y="20" width="110" height="280"/><rect x="350" y="60" width="140" height="240"/><rect x="660" y="30" width="140" height="270"/></g>
+    ${windows(8, 50, 8, 8, 21)}${windows(240, 30, 10, 10, 33)}${windows(360, 70, 12, 8, 17)}${windows(670, 40, 12, 7, 9)}
+    <g class="flicker"><rect x="250" y="60" width="38" height="120" rx="4" fill="#0a2a24" stroke="#3fd0a8" stroke-width="3"/>
+      <text x="269" y="98" fill="#3fd0a8" font-size="26" text-anchor="middle">粥</text><text x="269" y="132" fill="#3fd0a8" font-size="26" text-anchor="middle">麵</text><text x="269" y="166" fill="#3fd0a8" font-size="26" text-anchor="middle">館</text></g>
+    <rect x="380" y="90" width="38" height="88" rx="4" fill="#2a0d1a" stroke="#ff4f7b" stroke-width="3"/>
+    <text x="399" y="128" fill="#ff4f7b" font-size="26" text-anchor="middle">酒</text><text x="399" y="162" fill="#ff4f7b" font-size="26" text-anchor="middle">吧</text>
+    <rect x="0" y="300" width="800" height="120" fill="url(#wet)"/>
+    <ellipse cx="400" cy="360" rx="60" ry="8" fill="#ff4f7b" opacity=".18"/><ellipse cx="270" cy="390" rx="50" ry="7" fill="#3fd0a8" opacity=".15"/><ellipse cx="580" cy="385" rx="70" ry="8" fill="#f2b043" opacity=".18"/>
+    <rect x="500" y="150" width="160" height="210" fill="#4a2a22"/>
+    <g stroke="#3a1f19" stroke-width="2">${[170,190,210,230,250,270,290,310,330,350].map(y => `<line x1="500" y1="${y}" x2="660" y2="${y}"/>`).join('')}</g>
+    <rect x="510" y="160" width="140" height="30" rx="4" fill="#1a0f08" stroke="#f2b043" stroke-width="2"/>
+    <text x="580" y="182" fill="#f2b043" font-family="VT323" font-size="21" text-anchor="middle" class="flicker">THE COPPER STILL</text>
+    <rect x="${S.f.tony ? 548 : 540}" y="210" width="80" height="150" fill="${S.f.tony ? '#1a0d06' : '#b06a3b'}"/>
+    ${S.f.tony ? '<rect x="540" y="210" width="10" height="150" fill="#b06a3b"/><rect x="552" y="215" width="72" height="140" fill="#f2b043" opacity=".25"/>' : '<circle cx="610" cy="290" r="4" fill="#f2d48a"/><rect x="552" y="225" width="56" height="60" rx="28" fill="none" stroke="#8a4b26" stroke-width="3"/>'}
+    <rect x="30" y="148" width="250" height="30" fill="#c8323a"/>
+    <g fill="#f4efe6">${[0,1,2,3,4,5,6,7,8,9,10,11,12].filter(i => i % 2).map(i => `<rect x="${30 + i * 19.2}" y="148" width="19.2" height="30"/>`).join('')}</g>
+    <path d="M30 178 ${Array.from({length:13}, (_, i) => `Q${39.6 + i * 19.2} 190 ${49.2 + i * 19.2} 178`).join(' ')}" fill="#c8323a"/>
+    <rect x="40" y="178" width="6" height="120" fill="#6d6d6d"/><rect x="264" y="178" width="6" height="120" fill="#6d6d6d"/>
+    <rect x="196" y="196" width="66" height="44" fill="#f5e7c2" stroke="#6b5537" stroke-width="2"/>
+    <text x="229" y="214" font-size="13" text-anchor="middle" fill="#a32020">咖喱魚蛋</text><text x="229" y="232" font-family="VT323" font-size="15" text-anchor="middle" fill="#3a2c1c">HK$15</text>
+    ${fai(150)}
+    <rect x="40" y="282" width="232" height="48" fill="#9aa3ad"/><rect x="40" y="282" width="232" height="6" fill="#c9d0d8"/>
+    <ellipse cx="90" cy="282" rx="28" ry="6" fill="#4b4b4b"/><rect x="62" y="262" width="56" height="20" fill="#5e5e5e"/>
+    <path class="steam" d="M80 258 q-6 -12 2 -22 q6 -8 0 -18" stroke="#ffffff" stroke-width="3" fill="none" opacity=".5"/>
+    <path class="steam" style="animation-delay:.8s" d="M98 258 q6 -12 -2 -22 q-6 -8 0 -18" stroke="#ffffff" stroke-width="3" fill="none" opacity=".5"/>
+    <rect x="50" y="330" width="8" height="40" fill="#6d6d6d"/><rect x="254" y="330" width="8" height="40" fill="#6d6d6d"/>
+    ${tony(705)}
+    <g class="rain" stroke="#9fb6ff" stroke-width="1.2" opacity=".35">${Array.from({length:22}, (_, i) => { const x = (i * 37) % 800, y = (i * 53) % 300; return `<line x1="${x}" y1="${y}" x2="${x - 5}" y2="${y + 18}"/>`; }).join('')}</g>
+    ${exitArrow(8, 410, 'Office')}`,
+  hs: [
+    {id:'toOffice', name:'way back to the office', x:0, y:300, w:60, h:120, walk:40, exit:() => goScene('office', 700)},
+    {id:'neon', name:'neon signs', x:240, y:50, w:190, h:140, walk:330,
+      look:"Neon signs for congee, noodles and booze. The three food groups of Lan Kwai Fong at midnight."},
+    {id:'pot', name:'curry pot', x:60, y:240, w:62, h:44, walk:110,
+      look:"Curry fishballs, bubbling like a pot of cheap ambition. It smells incredible.",
+      pick:"Uncle Fai would chase me to Kowloon with that ladle."},
+    {id:'menu', name:'menu board', x:196, y:196, w:66, h:44, walk:210, look:"Curry fishballs, fifteen Hong Kong dollars. The only honest price on this street."},
+    {id:'fai', name:'Uncle Fai', x:110, y:160, w:80, h:122, walk:200, char:'fai',
+      look:"Uncle Fai. Best curry fishballs in Central, worst bookkeeping in Asia.",
+      pick:"Let's keep this professional.", talk:() => talkFai(),
+      with:{ calc:() => fixFai(), file:"Fai squints at the invoices. 'Very nice. I can't read English.'" }},
+    {id:'copper', name:'The Copper Still', x:540, y:150, w:100, h:210, walk:590,
+      look:"The Copper Still. Copper door, copper sign, prices that would make a copper blush.",
+      exit: async () => { if (!S.f.tony) { await say('tony', "Whoa. Members only, pal. You want in, you talk to me first."); return; } goScene('bar', 80); }},
+    {id:'tony', name:'Big Tony', x:655, y:175, w:100, h:225, walk:625, char:'tony',
+      look:"Big Tony, the bouncer. Built like a bonded warehouse.",
+      pick:"I'd need a forklift and a death wish.", talk:() => talkTony(),
+      with:{ coin:async () => { await say('tony', "Did you just try to bribe me with five dollars?"); await say('lonny', "It's a very nice five dollars."); } }},
+  ]
+};
+
+SC.bar = {
+  min: 40, max: 680,
+  chars: { mae:{x:390, y:158} },
+  art: () => `<rect width="800" height="300" fill="#3a2418"/>
+    <g stroke="#2e1c12" stroke-width="3">${[60,120,180,240,600,660].map(x => `<line x1="${x}" y1="0" x2="${x}" y2="300"/>`).join('')}</g>
+    <rect x="200" y="70" width="360" height="160" fill="#22140d"/>
+    <rect x="210" y="78" width="340" height="144" fill="#4b5d66" opacity=".25"/>
+    ${[110, 160, 210].map((y, r) => `<rect x="205" y="${y}" width="350" height="5" fill="#6b4024"/>` +
+      Array.from({length:14}, (_, i) => { const c = ['#c9772b','#7a3b16','#e0b04a','#3f6b3a','#a63a2b','#d8d1c0'][(i + r * 3) % 6];
+        return `<rect x="${215 + i * 24}" y="${y - 30}" width="14" height="30" rx="3" fill="${c}"/><rect x="${219 + i * 24}" y="${y - 38}" width="6" height="9" fill="${c}"/>`; }).join('')).join('')}
+    ${[250, 390, 520].map(x => `<line x1="${x}" y1="0" x2="${x}" y2="40" stroke="#111" stroke-width="2"/><path d="M${x - 16} 52 Q${x} 30 ${x + 16} 52Z" fill="#b06a3b"/><ellipse cx="${x}" cy="54" rx="14" ry="4" fill="#ffd98a"/>`).join('')}
+    <rect y="300" width="800" height="120" fill="#2b1a12"/>
+    <g fill="#3b2418">${Array.from({length:60}, (_, i) => { const r = Math.floor(i / 20), c = i % 20; return (r + c) % 2 ? `<rect x="${c * 40}" y="${300 + r * 40}" width="40" height="40"/>` : ''; }).join('')}</g>
+    ${mae(390, S.f.dance)}
+    <rect x="190" y="278" width="390" height="14" fill="#8a5530"/><rect x="198" y="292" width="374" height="74" fill="#6b3d22"/>
+    <rect x="198" y="354" width="374" height="6" fill="#c89a4a"/>
+    <rect x="60" y="318" width="120" height="10" fill="#4a2c18"/><rect x="72" y="328" width="8" height="40" fill="#4a2c18"/><rect x="160" y="328" width="8" height="40" fill="#4a2c18"/>
+    <ellipse cx="120" cy="268" rx="62" ry="52" fill="#8a5a32"/>
+    <ellipse cx="120" cy="268" rx="62" ry="52" fill="none" stroke="#2b2b2b" stroke-width="5" stroke-dasharray="0"/>
+    <line x1="80" y1="224" x2="80" y2="312" stroke="#2b2b2b" stroke-width="5"/><line x1="160" y1="224" x2="160" y2="312" stroke="#2b2b2b" stroke-width="5"/>
+    <text x="120" y="262" font-family="VT323" font-size="15" text-anchor="middle" fill="#f1e2c2">KOWLOON</text>
+    <text x="120" y="276" font-family="VT323" font-size="15" text-anchor="middle" fill="#f1e2c2">RESERVE</text>
+    <text x="120" y="296" font-family="Bungee" font-size="15" text-anchor="middle" fill="#f2b043">1997</text>
+    <defs><linearGradient id="jb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4f7b"/><stop offset=".5" stop-color="#f2b043"/><stop offset="1" stop-color="#3fd0a8"/></linearGradient></defs>
+    <path d="M600 360 L600 240 Q642 180 684 240 L684 360Z" fill="#2a1a2e"/>
+    <path d="M608 352 L608 244 Q642 192 676 244 L676 352" fill="none" stroke="url(#jb)" stroke-width="5" class="${S.f.dance ? 'pulse' : ''}"/>
+    <rect x="618" y="250" width="48" height="36" rx="3" fill="#120c16"/><rect x="624" y="300" width="36" height="30" fill="#3a2a3e"/>
+    <rect x="636" y="262" width="12" height="4" fill="#f2b043"/>
+    ${S.f.dance ? '<text x="642" y="200" fill="#ff8fb1" font-size="22" text-anchor="middle" class="pulse">♪ ♫</text>' : ''}
+    <rect x="712" y="124" width="76" height="238" fill="${S.f.unlocked ? '#0f0906' : '#24160f'}" stroke="#4a2c18" stroke-width="4"/>
+    ${S.f.unlocked ? '<rect x="716" y="128" width="20" height="230" fill="#24160f"/>' : '<circle cx="726" cy="250" r="4" fill="#c9a45a"/>'}
+    <rect x="726" y="150" width="48" height="18" fill="#a32020"/><text x="750" y="164" font-family="VT323" font-size="15" text-anchor="middle" fill="#fff">PRIVATE</text>
+    <rect x="688" y="220" width="18" height="28" rx="2" fill="#2d3038"/><rect x="691" y="223" width="12" height="4" fill="${S.f.unlocked ? '#5dffb0' : '#ff3b3b'}"/>
+    ${exitArrow(8, 410, 'Street')}`,
+  hs: [
+    {id:'toStreet', name:'exit to the street', x:0, y:300, w:50, h:120, walk:40, exit:() => goScene('street', 590)},
+    {id:'shelves', name:'bottle shelves', x:200, y:70, w:360, h:110, walk:300,
+      look:"A gorgeous wall of bottles. Half of them have labels I'd love to compare against an import declaration."},
+    {id:'cask', name:'display cask', x:56, y:214, w:128, h:110, walk:210,
+      look: () => S.f.barrel ? "The cask says 1997. The cooperage stamp says 2025. One of them is lying, and it isn't the stamp." : "A display cask stencilled KOWLOON RESERVE 1997. Henry Chau's legendary bourbon. Supposedly. There's some small print near the hoop.",
+      pick:"Five hundred pounds of oak. My chiropractor says no.",
+      with:{ loupe: async () => { S.f.barrel = 1;
+        await say('lonny', "Under the fresh stencil, the cooperage stamp: 'NEW CHARRED OAK. BUILT 2025.'");
+        await say('lonny', "A 1997 bourbon in a barrel built last year. That's a neat trick. Mostly the illegal kind."); } }},
+    {id:'mae', name:'Mae the bartender', x:352, y:168, w:76, h:112, walk:390, char:'mae',
+      look: () => S.f.dance ? "Mae is dancing like nobody's watching. Which, crucially, nobody is." : "Mae, the bartender. She could pour a perfect Old Fashioned blindfolded, and possibly has.",
+      pick:"Let's keep this professional.", talk:() => talkMae(),
+      with:{ flask:() => fillFlask(), coin:"'Tips go in the jar, honey. Music goes in the jukebox.'", file:async () => { await say('mae', "Invoices? Take that up with Mr. Pang, sweetie. I just pour."); } }},
+    {id:'jukebox', name:'jukebox', x:598, y:190, w:88, h:172, walk:590,
+      look: () => S.f.dance ? "Cantopop at a volume that should require a permit." : "A vintage jukebox loaded with eighties Cantopop. Five-dollar coin slot.",
+      use: async () => {
+        if (S.f.dance) return say('lonny', "It's already playing. Any louder and the harbour will complain.");
+        if (S.f.faiFixed && !has('coin')) {
+          S.f.dance = 1; render(); save();
+          await say('lonny', "There's still credit left from my coin. Track 7 again.");
+          await say('mae', "Ooh, again? Don't mind if I do!");
+          return;
+        }
+        return say('lonny', "It wants a coin. Everyone in Lan Kwai Fong wants something.");
+      },
+      with:{ coin: async () => { take('coin'); S.f.dance = 1; render();
+        await say('lonny', "Clunk. Track 7.");
+        await say('mae', "Oh! I LOVE this one! Nobody look at me!");
+        await say('lonny', "Nobody's looking at the back door either."); } }},
+    {id:'keypad', name:'keypad', x:684, y:216, w:26, h:36, walk:660,
+      look:"A four-digit keypad. It guards the door marked PRIVATE.",
+      use:() => tryDoor(),
+      with:{ loupe: async () => { S.f.prints = 1; await say('lonny', "Fingerprints! The 1, the 7 and the 9 are worn shiny. One of them must get used twice."); },
+             calc:"10,000 possible codes. Faster to think than to guess." }},
+    {id:'backdoor', name:'door marked PRIVATE', x:712, y:124, w:76, h:238, walk:665,
+      look: () => S.f.unlocked ? "Pang's office. The door is open." : "A door marked PRIVATE. In my experience, that's where the interesting numbers live.",
+      exit: () => S.f.unlocked ? goScene('pang', 120) : tryDoor()},
+  ]
+};
+
+SC.pang = {
+  min: 120, max: 720,
+  chars: { pang:{x:120, y:178} },
+  art: () => `<rect width="800" height="300" fill="#1f3a2e"/>
+    <g fill="#27473a">${Array.from({length:40}, (_, i) => `<path d="M${(i % 10) * 80 + 40} ${Math.floor(i / 10) * 75 + 20} l10 15 l-10 15 l-10 -15z"/>`).join('')}</g>
+    <rect y="300" width="800" height="120" fill="#5a1f24"/><rect y="300" width="800" height="6" fill="#3a1216"/>
+    <rect x="20" y="118" width="74" height="244" fill="#24160f" stroke="#4a2c18" stroke-width="4"/>
+    <rect x="160" y="60" width="130" height="130" fill="#0b1636"/>
+    <rect x="160" y="140" width="130" height="50" fill="#123257"/>
+    <g fill="#0a0f24"><rect x="165" y="100" width="18" height="40"/><rect x="186" y="85" width="12" height="55"/><rect x="202" y="108" width="24" height="32"/><rect x="232" y="78" width="10" height="62"/><rect x="246" y="96" width="30" height="44"/></g>
+    ${windows(168, 104, 2, 3, 41)}${windows(234, 82, 1, 5, 13)}${windows(250, 100, 3, 3, 29)}
+    <g><rect x="200" y="160" width="40" height="10" fill="#2f7a3a"/><rect x="206" y="152" width="28" height="9" fill="#f1efe6"/></g>
+    <rect x="160" y="60" width="130" height="130" fill="none" stroke="#c9a45a" stroke-width="6"/><line x1="225" y1="60" x2="225" y2="190" stroke="#c9a45a" stroke-width="4"/>
+    <rect x="326" y="46" width="128" height="150" fill="#c9a45a"/><rect x="336" y="56" width="108" height="130" fill="#4a3424"/>
+    <ellipse cx="390" cy="122" rx="24" ry="28" fill="#ddb08a"/>
+    <path d="M362 108 L418 108 L410 94 L370 94Z" fill="#f7f4ec"/><rect x="352" y="104" width="76" height="7" fill="#f7f4ec"/>
+    <path d="M378 138 Q390 166 402 138Z" fill="#f4f4f4"/>
+    <path d="M362 186 Q390 150 418 186Z" fill="#f7f4ec"/>
+    <circle cx="382" cy="120" r="2" fill="#111"/><circle cx="398" cy="120" r="2" fill="#111"/>
+    <rect x="250" y="278" width="280" height="14" fill="#7a3a1e"/><rect x="262" y="292" width="256" height="72" fill="#5a2a14"/>
+    <rect x="370" y="300" width="40" height="40" rx="3" fill="none" stroke="#c9a45a" stroke-width="2"/>
+    ${S.f.ledger ? '' : '<rect x="330" y="266" width="70" height="13" rx="2" fill="#8a1c22"/><rect x="333" y="268" width="64" height="3" fill="#e7d8b8"/>'}
+    <path d="M440 278 L476 278 L470 266 L446 266Z" fill="#111"/><rect x="438" y="258" width="40" height="7" rx="3" fill="#111"/><circle cx="458" cy="272" r="4" fill="#c9a45a"/>
+    <rect x="600" y="218" width="112" height="144" rx="6" fill="#5c6068"/><rect x="610" y="228" width="92" height="124" rx="4" fill="#6f747d"/>
+    <circle cx="656" cy="282" r="22" fill="#3b3e44"/><circle cx="656" cy="282" r="14" fill="#c9ced6"/><line x1="656" y1="282" x2="656" y2="268" stroke="#111" stroke-width="3"/>
+    <rect x="684" y="272" width="10" height="22" rx="3" fill="#c9ced6"/>
+    ${S.f.pangHere ? pang(120) : ''}
+    ${exitArrow(24, 410, 'Bar')}`,
+  hs: [
+    {id:'toBar', name:'door back to the bar', x:20, y:118, w:74, h:244, walk:120, exit:() => goScene('bar', 650)},
+    {id:'harbour', name:'window', x:160, y:60, w:130, h:130, walk:220,
+      look:"Victoria Harbour. The Star Ferry chugs past, blissfully unaware of financial crime."},
+    {id:'portrait', name:'portrait', x:326, y:46, w:128, h:150, walk:390,
+      look:"Victor Pang, painted as a Kentucky colonel. In Hong Kong. With a goatee I'm fairly sure is glued on."},
+    {id:'ledger', name:'red ledger', x:326, y:260, w:78, h:22, walk:365, vis:() => !S.f.ledger,
+      look:"A red leather sales ledger. Who keeps paper books in 2026? Someone who doesn't want an audit trail.",
+      pick: async () => { S.f.ledger = 1; give('ledger'); render(); await say('lonny', "Twelve thousand sales of Kowloon Reserve, each one written in very confident handwriting."); },
+      with:{ calc:"Let me pick it up first. I like to hold my evidence." }},
+    {id:'phone', name:'telephone', x:436, y:254, w:44, h:28, walk:455,
+      look:"A gold rotary phone. Of course it's gold.", use:() => callWong()},
+    {id:'safe', name:'safe', x:600, y:218, w:112, h:144, walk:640,
+      look:"A big safe. I don't need to open it. The paperwork will do the talking, and then the police will open it.",
+      use:"I'm an accountant, not a safecracker. I crack spreadsheets.", pick:"It weighs more than my apartment."},
+    {id:'desk', name:'desk', x:250, y:282, w:280, h:84, walk:330, look:"Mahogany. Expensive. Probably bought with money that started out dirty."},
+  ]
+};
+
+/* ---------------- Items ---------------- */
+const IC = {
+  flask:'<rect x="10" y="12" width="20" height="24" rx="5" fill="#a3a9ae"/><rect x="15" y="6" width="10" height="7" fill="#7b8085"/><rect x="13" y="18" width="14" height="8" fill="#c7ccd0"/>',
+  flaskfull:'<rect x="10" y="12" width="20" height="24" rx="5" fill="#a3a9ae"/><rect x="15" y="6" width="10" height="7" fill="#7b8085"/><rect x="12" y="20" width="16" height="12" rx="2" fill="#c9772b"/><text x="20" y="30" font-size="8" text-anchor="middle" fill="#fff" font-family="VT323">KR</text>',
+  calc:'<rect x="9" y="5" width="22" height="30" rx="3" fill="#2d2d2d"/><rect x="12" y="8" width="16" height="7" fill="#9fd8a8"/>' + [0,1,2].map(r => [0,1,2].map(c => `<rect x="${12 + c * 6}" y="${18 + r * 5}" width="4" height="3" fill="#ccc"/>`).join('')).join(''),
+  key:'<circle cx="13" cy="20" r="7" fill="none" stroke="#e0b84a" stroke-width="3"/><rect x="19" y="18.5" width="16" height="3" fill="#e0b84a"/><rect x="30" y="21" width="3" height="5" fill="#e0b84a"/>',
+  loupe:'<rect x="12" y="10" width="16" height="20" rx="3" fill="#222"/><circle cx="20" cy="20" r="6" fill="#bfe3ff"/><circle cx="18" cy="18" r="2" fill="#fff"/>',
+  file:'<rect x="6" y="9" width="28" height="22" rx="2" fill="#d9b86a"/><rect x="6" y="7" width="12" height="5" rx="1" fill="#d9b86a"/><rect x="10" y="14" width="20" height="2" fill="#7a5a2a"/><rect x="10" y="19" width="16" height="2" fill="#7a5a2a"/>',
+  coin:'<circle cx="20" cy="20" r="11" fill="#c9ced6" stroke="#8a9099" stroke-width="2"/><text x="20" y="25" font-size="14" text-anchor="middle" fill="#555" font-family="VT323">5</text>',
+  ledger:'<rect x="9" y="6" width="22" height="28" rx="2" fill="#8a1c22"/><rect x="12" y="6" width="3" height="28" fill="#5a1015"/><rect x="17" y="12" width="10" height="3" fill="#e7d8b8"/>',
+  ledger2:'<rect x="9" y="6" width="22" height="28" rx="2" fill="#8a1c22"/><rect x="12" y="6" width="3" height="28" fill="#5a1015"/><path d="M16 22 l4 4 l8 -10" stroke="#3fd0a8" stroke-width="3" fill="none"/>',
+};
+const ITEMS = {
+  flask:{name:'hip flask', look:"Grandpa's pewter flask. Empty, which is how you can tell it's a work night."},
+  flaskfull:{name:'flask of "Reserve"', look:"A sample of the so-called Kowloon Reserve 1997. A lab will tell the same story my tongue did."},
+  calc:{name:'calculator', look:"Twelve digits, solar powered. It has never once lied to me."},
+  key:{name:'small key', look:"The spare key to my filing cabinet. Still slightly cactus-flavoured."},
+  loupe:{name:"jeweller's loupe", look:"Ten-times magnification. For reading the fine print people hope you won't."},
+  file:{name:'case file', look:"From Ada Chau: Henry made 200 bottles of Kowloon Reserve 1997. The Copper Still sold 12,000 this year."},
+  coin:{name:'HK$5 coin', look:"A heavy five-dollar coin. Uncle Fai's thank-you, earmarked for the jukebox."},
+  ledger:{name:'red ledger', look:"Pang's sales ledger. The numbers look a little too pleased with themselves."},
+  ledger2:{name:'audited ledger', look:"Pang's ledger, now covered in my red pencil. It fails Benford's Law. Those sales were invented."},
+};
+const COMBOS = {
+  'calc+ledger': async () => {
+    await say('lonny', "Let's run Benford's Law. In real-world figures, about 30% of amounts start with a 1 and fewer than 5% start with a 9.");
+    await say('lonny', "Pang's ledger: 4% start with a 1. Nine-something everywhere.");
+    await say('lonny', "These sales were made up by someone who thinks 'random' means 'lots of nines'.");
+    take('ledger'); give('ledger2');
+  },
+  'file+ledger': "The invoices and the ledger agree perfectly. That's the problem. Real books are never this tidy.",
+  'flask+loupe': "Under magnification, the flask is still empty enough to make me sad.",
+  'flaskfull+loupe': "It's suspiciously red for a bourbon. Caramel colouring, I'd bet.",
+  'calc+file': "Twelve thousand bottles at HK$300 a glass, fifteen glasses a bottle. That's HK$54 million through a bar the size of my kitchen.",
+};
+
+/* ---------------- Story functions ---------------- */
+async function playMessage() {
+  await say('narr', "BEEP. You have one new message.");
+  await say('ada', "Mr. Yomnitz, this is Ada Chau. My late husband Henry distilled the Kowloon Reserve.");
+  await say('ada', "There's a bar in Lan Kwai Fong selling it by the glass. Far too much of it. I've slipped the invoices under your door.");
+  await say('ada', "Please. Henry's name is on that bourbon.");
+  S.f.heard = 1; render(); save();
+  await say('lonny', "A bourbon fraud. Finally, a case that speaks to my soul.");
+}
+
+async function talkFai() {
+  await say('fai', S.f.faiFixed ? "My genius! Cash box balanced three nights running!" : "Lonny! Curry fishballs? Extra spicy, like your love life!");
+  while (true) {
+    const opts = [
+      {t:"Know anything about The Copper Still?", k:'gossip'},
+      {t:"How's business?", k:'biz'},
+    ];
+    if (S.f.faiProblem && !S.f.faiFixed && has('calc')) opts.push({t:"Let me look at your books.", k:'fix'});
+    opts.push({t:"See you later, Fai.", k:'bye'});
+    const c = await choose(opts);
+    if (c === 'bye') { await say('lonny', "See you later, Fai."); await say('fai', "Bring a girlfriend next time! Or a boyfriend! Just bring someone!"); break; }
+    if (c === 'gossip') {
+      await say('lonny', "Know anything about The Copper Still?");
+      await say('fai', "Fancy place. The owner is Victor Pang. He used to be Henry Chau's business partner.");
+      await say('fai', "Now he drives a car shaped like money. And Big Tony won't let anybody in unless they pass his bourbon quiz.");
+    }
+    if (c === 'biz') {
+      await say('lonny', "How's business?");
+      if (S.f.faiFixed) { await say('fai', "Perfect! Thanks to you!"); continue; }
+      await say('fai', "Terrible! Three nights now, my cash box doesn't match my receipts. Somebody is robbing me!");
+      S.f.faiProblem = 1;
+      if (!has('calc')) await say('lonny', "If I had my calculator, I could find out who. It's back on my desk.");
+    }
+    if (c === 'fix') { await fixFai(); break; }
+  }
+}
+async function fixFai() {
+  if (S.f.faiFixed) return say('fai', "Already fixed! You are a magician of numbers.");
+  if (!S.f.faiProblem) return say('lonny', "Fai hasn't asked for an audit. Unsolicited audits make people nervous.");
+  await say('lonny', "Let's see... You've been ringing up every five-dollar coin as a ten.");
+  await say('lonny', "Nobody's robbing you, Fai. You're robbing yourself. On paper.");
+  await say('fai', "AIYA! A genius! Here, take this. For the jukebox in that fancy bar. On me.");
+  S.f.faiFixed = 1; give('coin');
+  await say('lonny', "One HK$5 coin. Paid in full.");
+}
+
+async function talkTony() {
+  if (S.f.tony) return say('tony', "Go on in, Mr. Culture.");
+  await say('tony', "The Copper Still is members only. Unless you can prove you know your bourbon.");
+  const go = await choose([{t:"Bring it on.", k:'y'}, {t:"How about we settle this with fists?", k:'f'}, {t:"Maybe later.", k:'n'}]);
+  if (go === 'n') return say('tony', "Take your time. I'm not going anywhere. Ever. I'm very committed to this door.");
+  if (go === 'f') {
+    await say('lonny', "How about we settle this with fists?");
+    await say('tony', "Ha! Alright, pencil-pusher. Let's dance.");
+    const r = await fight('tony');
+    if (r === 'win') {
+      await say('tony', "...Okay. Okay. Go on in. Please don't tell anyone a man in a sweater vest did this.");
+      await say('lonny', "Forensic accounting. And forensic punching.");
+      S.f.tony = 1; render(); save();
+    } else {
+      await say('tony', "Stick to spreadsheets, pal.");
+      await say('lonny', "Ow. My everything. Maybe the quiz is the smarter play.");
+    }
+    return;
+  }
+  const Q = [
+    {q:"Question one. By law, bourbon's mash has to be at least how much corn?", a:[{t:"51 percent.", k:1}, {t:"100 percent. Bourbon is just corn juice.", k:0}, {t:"Whatever the farmer has lying around.", k:0}]},
+    {q:"Question two. What does it have to age in?", a:[{t:"Old sherry casks.", k:0}, {t:"New charred oak containers.", k:1}, {t:"Stainless steel vats, for hygiene.", k:0}]},
+    {q:"Question three. Where can bourbon be made?", a:[{t:"Only in Kentucky.", k:0}, {t:"Anywhere with a decent bar.", k:0}, {t:"Anywhere in the United States.", k:1}]},
+  ];
+  for (const x of Q) {
+    await say('tony', x.q);
+    const ans = shuffle(x.a);
+    const pick = await choose(ans);
+    await say('lonny', lastChoiceText);
+    if (!pick) { await say('tony', "Wrong. Come back when you've done your homework."); return; }
+    await say('tony', "Mm-hm.");
+  }
+  await say('tony', "Well, look at you. Most people think it has to come from Kentucky.");
+  await say('lonny', "Most people also think a 1997 bourbon can be sold twelve thousand times.");
+  await say('tony', "...Go on in.");
+  S.f.tony = 1; render(); save();
+}
+
+async function talkMae() {
+  if (S.f.dance) {
+    S.f.dance = 0; render(); save();
+    await say('mae', "Okay, okay, the song's nearly over anyway. What'll it be, honey?");
+  } else await say('mae', "What'll it be, honey?");
+  while (true) {
+    const opts = [];
+    opts.push({t:S.f.tasted ? "Another look at that Reserve?" : "A pour of the Kowloon Reserve, please.", k:'pour'});
+    opts.push({t:"Who owns this place?", k:'owner'});
+    opts.push({t:"What's behind that PRIVATE door?", k:'door'});
+    opts.push({t:"Nice music in here?", k:'music'});
+    opts.push({t:"Nothing for now, thanks.", k:'bye'});
+    const c = await choose(opts);
+    if (c === 'bye') { await say('lonny', "Nothing for now, thanks."); break; }
+    if (c === 'pour') {
+      if (S.f.tasted) { await say('mae', "Another? It's your wallet."); await say('lonny', "My wallet and my liver have both filed complaints."); continue; }
+      await say('lonny', "A pour of the Kowloon Reserve, please.");
+      await say('mae', "Good taste. That's three hundred dollars.");
+      await say('lonny', "Three hundred. I'm an accountant. I felt that in my spine.");
+      await say('narr', "Lonny sips. Lonny frowns. Lonny sips again, to be thorough.");
+      await say('lonny', "That's not twenty-nine years old. That's young grain whiskey, six months tops, with caramel colouring and a fake ID.");
+      S.f.tasted = 1;
+      if (has('flask')) await say('lonny', "I should take a sample for the lab. Grandpa's flask would do nicely.");
+    }
+    if (c === 'owner') { await say('lonny', "Who owns this place?"); await say('mae', "Mr. Pang. Usually he's in his office out back, counting things. Tonight he's at a gala up on the Peak."); }
+    if (c === 'door') { await say('lonny', "What's behind that PRIVATE door?"); await say('mae', "Mr. Pang's office. And I keep an eye on it, sweetie. It's in my contract."); }
+    if (c === 'music') { await say('lonny', "Nice music in here?"); await say('mae', "That jukebox? Put a coin in and I'm useless. I can't help dancing. It's a medical condition."); }
+  }
+}
+async function fillFlask() {
+  if (S.f.dance) { S.f.dance = 0; render(); save(); await say('mae', "Fine, fine, I'll stop dancing. What do you need?"); }
+  if (!S.f.tasted) return say('lonny', "I should taste it before I take some home. For science.");
+  await say('lonny', "Could you fill this? To go.");
+  await say('mae', "A to-go flask? Classy. Fine, but don't tell Mr. Pang.");
+  take('flask'); give('flaskfull');
+  await say('lonny', "One sample, sealed. Evidence, not refreshment. Mostly.");
+}
+async function tryDoor() {
+  if (S.f.unlocked) return goScene('pang', 120);
+  if (!S.f.dance) return say('mae', "Hey! That's Mr. Pang's private office. Don't even think about it, sweetie.");
+  openKeypad();
+}
+
+async function callWong() {
+  if (S.f.pangHere) return;
+  const missing = [];
+  if (!has('ledger2')) missing.push(has('ledger') ? "The ledger feels wrong, but I need to actually run the numbers on it." : "I need his books. Something on this desk, perhaps.");
+  if (!S.f.barrel) missing.push("I need physical proof. That display cask out front bothered me. I should look closer.");
+  if (!has('flaskfull')) missing.push("I need a sample of what he's really pouring.");
+  if (missing.length) { await say('lonny', "Inspector Wong will want more than a hunch."); for (const m of missing) await say('lonny', m); return; }
+  await say('lonny', "Inspector Wong? Lonny Yomnitz. The Copper Still, Lan Kwai Fong. Bring handcuffs.");
+  await say('narr', "The office door creaks open.");
+  S.f.pangHere = 1; render(); save();
+  await walkTo(320); S.face = -1; setLonny();
+  await finale();
+}
+async function finale() {
+  await say('pang', "Mr. Yomnitz. Snooping in my office? I could have you arrested.");
+  await say('lonny', "Funny you should mention arrests.");
+  await say('pang', "Knuckles! Show Mr. Yomnitz how we audit people around here.");
+  await say('narr', "Pang's bodyguard, Knuckles Lau, cracks his neck in the doorway.");
+  let bout;
+  do {
+    bout = await fight('knuckles');
+    if (bout === 'lose') {
+      await say('narr', "Lonny wipes his glasses, rolls his shoulders, and gets back up.");
+      await say('lonny', "Round two. I always double-check my work.");
+    }
+  } while (bout !== 'win');
+  await say('pang', "...Knuckles? KNUCKLES?");
+  await say('lonny', "He's taking a personal day. Now, where were we?");
+  const rounds = [
+    {p:"My bourbon is the genuine Kowloon Reserve 1997. Everyone knows it.",
+     o:[{t:"Then why is your 1997 cask stamped 'built 2025'?", k:1}, {t:"I just think your goatee looks shifty.", k:0}, {t:"Could I get a free glass to double-check?", k:0}],
+     wrong:["My goatee is magnificent and none of your business.", "Free? In Lan Kwai Fong? Ha!"]},
+    {p:"So I replaced an old barrel. My sales are still perfectly legitimate.",
+     o:[{t:"Legitimate is a big word for a man in a glued-on goatee.", k:0}, {t:"Your ledger fails Benford's Law. Real figures start with a 1 about 30% of the time. Yours almost never do.", k:1}, {t:"Your handwriting is mean.", k:0}],
+     wrong:["Insults. How very un-accountant of you.", "My handwriting won an award, I'll have you know."]},
+    {p:"Statistics. Cute. You still can't prove what's in the bottles.",
+     o:[{t:"I can prove it by drinking all of them.", k:0}, {t:"I'll ask Gerald. He's an excellent judge of character.", k:0}, {t:"I have a sample in my flask. A lab will show it's six-month-old grain whiskey.", k:1}],
+     wrong:["Who is Gerald?", "You'd be dead by bottle forty."]},
+  ];
+  for (const r of rounds) {
+    await say('pang', r.p);
+    while (true) {
+      const opts = shuffle(r.o.map((o, i) => ({t:o.t, k:o.k ? 'ok' : 'w' + i})));
+      const c = await choose(opts);
+      await say('lonny', lastChoiceText);
+      if (c === 'ok') break;
+      await say('pang', rnd(r.wrong));
+      await say('lonny', "Let me rephrase that.");
+    }
+  }
+  await say('pang', "...");
+  await say('pang', "My goatee is real.");
+  await say('lonny', "Sure it is, Victor.");
+  await say('narr', "Sirens wail somewhere below Wyndham Street.");
+  S.f.done = 1; save();
+  $('#ending').hidden = false;
+}
+
+/* ---------------- Keypad ---------------- */
+let kp = '', kpWrong = 0;
+function openKeypad() { kp = ''; $('#kpDisplay').textContent = '----'; $('#keypad').hidden = false; }
+function buildKeypad() {
+  const keys = ['1','2','3','4','5','6','7','8','9','C','0','OK'];
+  $('#kpKeys').innerHTML = keys.map(k => `<button type="button" data-k="${k}">${k}</button>`).join('');
+  $('#kpKeys').addEventListener('click', async e => {
+    const k = e.target.dataset.k; if (!k) return;
+    if (k === 'C') kp = '';
+    else if (k === 'OK') {
+      $('#keypad').hidden = true;
+      if (kp === '1997') { S.f.unlocked = 1; render(); save(); await run(async () => { await say('lonny', "Click. The year on the cask. Criminals love a theme."); }); }
+      else { kpWrong++; await run(async () => {
+        await say('lonny', "Bzzt. Wrong code.");
+        if (kpWrong >= 2) await say('lonny', S.f.prints ? "1, 7 and 9, one used twice... Where have I seen those digits tonight?" : "Maybe the keypad itself will tell me something, up close.");
+      }); }
+      return;
+    } else if (kp.length < 4) kp += k;
+    $('#kpDisplay').textContent = kp.padEnd(4, '-');
+  });
+  $('#kpClose').addEventListener('click', () => { $('#keypad').hidden = true; });
+}
+
+/* ---------------- Engine ---------------- */
+function speakerPos(who) {
+  if (who === 'lonny') return {x:S.x, y:226};
+  if (who === 'narr' || who === 'ada') return null;
+  const c = SC[S.scene].chars[who]; return c || {x:400, y:150};
+}
+function say(who, text) {
+  return new Promise(res => {
+    speechEl.innerHTML = '';
+    const d = document.createElement('div');
+    d.className = 'bubble ' + (who === 'ada' ? 'narr ada' : who);
+    d.textContent = who === 'ada' ? 'ADA (on tape): ' + text : text;
+    const p = speakerPos(who);
+    if (!p) { d.style.left = '50%'; d.style.top = '5%'; }
+    speechEl.appendChild(d);
+    if (p) {
+      // measure at full width, lock the wrap, then keep the whole line inside the scene
+      d.style.left = '0px'; d.style.top = '0px';
+      const W = speechEl.clientWidth, H = speechEl.clientHeight, pad = 8;
+      const bw = Math.min(d.offsetWidth + 1, W - pad * 2);
+      d.style.width = bw + 'px';
+      const bh = d.offsetHeight;
+      const x = Math.max(bw / 2 + pad, Math.min(W - bw / 2 - pad, p.x / 800 * W));
+      const y = Math.max(bh + pad, Math.min(H - pad, p.y / 420 * H));
+      d.style.left = x + 'px'; d.style.top = y + 'px';
+    }
+    let vox = null, finished = false;
+    try { vox = Music.voice(who, text); } catch (e) {}
+    const base = Math.max(1700, text.length * 58);
+    let timerUp = false, voxUp = !(vox && vox.done);
+    const t = setTimeout(() => { timerUp = true; if (voxUp) done(); }, vox && vox.done ? 900 : base);
+    const cap = setTimeout(done, base * 3);
+    if (vox && vox.done) vox.done.then(() => { voxUp = true; if (timerUp) setTimeout(done, 300); });
+    function done() { if (finished) return; finished = true; clearTimeout(t); clearTimeout(cap); skip = null; d.remove(); if (vox) vox.stop(); res(); }
+    skip = done;
+  });
+}
+function shuffle(a) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+let lastChoiceText = '';
+function choose(opts) {
+  return new Promise(res => {
+    deckEl.hidden = true; dlgEl.hidden = false;
+    dlgEl.innerHTML = '';
+    opts.forEach(o => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = '▸ ' + o.t;
+      b.addEventListener('click', ev => { ev.stopPropagation(); lastChoiceText = o.t; dlgEl.hidden = true; deckEl.hidden = false; res(o.k); });
+      dlgEl.appendChild(b);
+    });
+  });
+}
+async function run(fn) {
+  if (busy) return; busy = true; document.body.classList.add('busy');
+  try { await fn(); } catch (e) { console.error(e); }
+  busy = false; document.body.classList.remove('busy'); save(); updateSentence();
+}
+
+function setLonny(animate) {
+  const g = document.getElementById('lonny'); if (!g) return;
+  if (!animate) g.style.transition = 'none';
+  g.style.transform = `translate(${S.x}px,400px)`;
+  g.querySelector('.flip').style.transform = `scale(${S.face * 0.96},0.96)`;
+}
+function walkTo(x) {
+  const sc = SC[S.scene];
+  x = Math.max(sc.min, Math.min(sc.max, x));
+  const dx = x - S.x;
+  if (flexing) cancelFlex();
+  if (Math.abs(dx) < 4) return Promise.resolve();
+  S.face = dx > 0 ? 1 : -1;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dur = reduce ? 0 : Math.abs(dx) / 240;
+  const g = document.getElementById('lonny');
+  g.style.transition = `transform ${dur}s linear`;
+  g.classList.add('walking');
+  S.x = x; setLonny(true);
+  return new Promise(r => setTimeout(() => { g.classList.remove('walking'); r(); }, dur * 1000 + 20));
+}
+function faceTo(x) { if (Math.abs(x - S.x) > 10) { S.face = x > S.x ? 1 : -1; setLonny(); } }
+
+function render() {
+  const sc = SC[S.scene];
+  const hs = sc.hs.filter(h => !h.vis || h.vis());
+  sceneEl.innerHTML = `<svg viewBox="0 0 800 420" role="img" aria-label="Game scene">${sc.art()}
+    <rect class="floor" x="0" y="300" width="800" height="120"/>
+    ${hs.map(h => { const w = Math.max(h.w, 48), hh = Math.max(h.h, 48); return `<rect class="hs" data-hs="${h.id}" x="${h.x - (w - h.w) / 2}" y="${h.y - (hh - h.h) / 2}" width="${w}" height="${hh}"/>`; }).join('')}
+    <g id="lonny" style="cursor:pointer"><g class="flip">${lonnySVG()}</g></g></svg>`;
+  setLonny();
+}
+function goScene(name, x) { S.scene = name; S.x = x; S.face = x > 400 ? -1 : 1; render(); save(); }
+
+const VERBS = [['walk','Walk to'],['look','Look at'],['pick','Pick up'],['use','Use'],['talk','Talk to']];
+function renderVerbs() {
+  verbsEl.innerHTML = VERBS.map(([k, l]) => `<button type="button" data-v="${k}" class="${verb === k && !item ? 'on' : ''}">${l}</button>`).join('');
+}
+function renderInv() {
+  const slots = S.inv.map(id => `<div class="slot ${item === id ? 'sel' : ''}" data-item="${id}" title="${ITEMS[id].name}" role="button" tabindex="0" aria-label="${ITEMS[id].name}"><svg viewBox="0 0 40 40">${IC[id]}</svg></div>`).join('');
+  invEl.innerHTML = slots || '<div class="inv-empty">Your pockets are empty. Accountants travel light.</div>';
+}
+function hsName(id) { const h = SC[S.scene].hs.find(h => h.id === id); return h ? h.name : ''; }
+function updateSentence() {
+  const target = hover === 'lonny' ? 'Lonny' : hover ? (hover.startsWith('i:') ? ITEMS[hover.slice(2)].name : hsName(hover)) : '';
+  let s;
+  if (item) s = `Use ${ITEMS[item].name} with ${target && hover !== 'i:' + item ? target : '...'}`;
+  else s = `${VERBS.find(v => v[0] === verb)[1]} ${target}`;
+  sentenceEl.textContent = s;
+}
+function resetVerb() { verb = 'walk'; item = null; renderVerbs(); renderInv(); updateSentence(); }
+
+const NOPE = {
+  pick:["I'd rather not.", "That's staying right where it is.", "My pockets have standards."],
+  use:["I don't see how.", "That doesn't do anything useful.", "Nope. No idea."],
+  talk:["It's not much of a conversationalist.", "I've had better chats with spreadsheets."],
+  with:["That doesn't work.", "I can't make those two add up.", "Interesting idea. Terrible, but interesting."],
+};
+async function act(h) {
+  const v = verb, it = item; resetVerb();
+  await walkTo(h.walk ?? h.x + h.w / 2);
+  faceTo(h.x + h.w / 2);
+  if (it) {
+    const fn = h.with && h.with[it];
+    if (typeof fn === 'string') return say('lonny', fn);
+    if (fn) return fn();
+    return say('lonny', rnd(NOPE.with));
+  }
+  if (h.exit && (v === 'walk' || v === 'use')) return h.exit();
+  const key = v === 'walk' ? 'look' : v;
+  const fn = h[key];
+  if (typeof fn === 'string') return say('lonny', fn);
+  if (fn) { const r = fn(); if (typeof r === 'string') return say('lonny', r); return r; }
+  if (key === 'look') return say('lonny', "Nothing special about it.");
+  if (key === 'talk' && h.char) return say(h.char, "...");
+  return say('lonny', rnd(NOPE[key] || NOPE.use));
+}
+async function invClick(id) {
+  if (busy) return;
+  if (item && item !== id) {
+    const a = item, k = [a, id].sort().join('+'); resetVerb();
+    const fn = COMBOS[k];
+    return run(async () => { if (typeof fn === 'string') await say('lonny', fn); else if (fn) await fn(); else await say('lonny', rnd(NOPE.with)); });
+  }
+  if (item === id) { resetVerb(); return; }
+  if (verb === 'look') { resetVerb(); return run(() => say('lonny', ITEMS[id].look)); }
+  if (verb === 'talk') { resetVerb(); return run(() => say('lonny', "Hello, " + ITEMS[id].name + ". ...I need more sleep.")); }
+  if (verb === 'pick') { resetVerb(); return run(() => say('lonny', "I've already got it.")); }
+  item = id; renderVerbs(); renderInv(); updateSentence();
+}
+
+function hint() {
+  const f = S.f;
+  if (f.done) return "Case closed. Pour yourself something real.";
+  if (!f.heard) return "That blinking answering machine on the desk wants attention.";
+  if (!f.file) return "There's an envelope on the floor by the door.";
+  if (!has('calc') && !f.calc) return "You'll want your calculator from the desk before you leave.";
+  if (!f.cab) return "Your loupe is locked in the filing cabinet. Gerald the cactus guards the key.";
+  if (!f.flask) return "Grab the hip flask from the shelf. A sample might come in handy.";
+  if (S.scene === 'office') return "Head out the door to Lan Kwai Fong.";
+  if (!f.tony) return "Big Tony quizzes would-be guests on bourbon. Talk to him, or offer to settle it with fists. Uncle Fai has gossip too.";
+  if (!f.faiFixed) return "Ask Uncle Fai how business is going, then help him with your calculator.";
+  if (!f.tasted) return "Order a pour of the Kowloon Reserve from Mae.";
+  if (!has('flaskfull')) return "Use your hip flask on Mae to take a sample.";
+  if (!f.barrel) return "Use your loupe on the display cask.";
+  if (!f.dance && !f.unlocked) return "Mae watches the back door. The jukebox takes five-dollar coins, and she can't resist it.";
+  if (!f.unlocked) return f.prints ? "Four digits using 1, 7 and 9. What year is painted on the cask?" : "Use the loupe on the keypad by the PRIVATE door.";
+  if (S.scene !== 'pang') return "Go through the PRIVATE door.";
+  if (!f.ledger) return "Pick up the red ledger on Pang's desk.";
+  if (!has('ledger2')) return "Use your calculator on the ledger in your inventory.";
+  return "You have the evidence. Use the gold phone.";
+}
+
+/* ---------------- Music: generated noir lounge jazz ---------------- */
+const Music = (() => {
+  let ctx, master, wet, chordBus, noise, timer = null, nextTime = 0, beat = 0, on = false;
+  let duck, voiceBus, duckTimer = null;
+  const BPM = 74, SPB = 60 / BPM;
+  const f = m => 440 * Math.pow(2, (m - 69) / 12);
+  // Cm9 | Cm9 | Fm9 | Fm9 | Abmaj7 | G7b9 | Cm9 | G7alt
+  const CH = [[51,55,58,62],[51,55,58,62],[56,60,63,67],[56,60,63,67],[55,60,63,68],[53,59,62,68],[51,55,58,62],[53,59,63,68]];
+  const BASS = [[36,43,39,41],[43,46,45,40],[41,44,48,44],[41,39,38,45],[44,48,46,44],[43,47,50,37],[36,39,43,46],[43,41,38,37]];
+  const MEL = [[1,.67,67],[1.67,.33,70],[2,2,72],[4.67,.33,70],[5,.67,72],[5.67,.33,75],[6,1.5,74],[7.5,.5,72],[8,2.5,68],[10.67,.33,67],[11,1,65],[12,3,67],
+    [17,.67,63],[17.67,.33,67],[18,.67,70],[18.67,.33,72],[19,1,75],[20,1.5,74],[21.5,.5,71],[22,2,68],[24,.67,67],[24.67,.33,63],[25,3,60],[30.67,.33,59],[31,1,62]];
+  function impulse(sec) {
+    const len = ctx.sampleRate * sec, b = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    return b;
+  }
+  function init() {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 0;
+    const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 5200;
+    const comp = ctx.createDynamicsCompressor();
+    duck = ctx.createGain(); duck.gain.value = 1;
+    master.connect(duck); duck.connect(tone); tone.connect(comp); comp.connect(ctx.destination);
+    voiceBus = ctx.createGain(); voiceBus.gain.value = 1; voiceBus.connect(comp);
+    const rev = ctx.createConvolver(); rev.buffer = impulse(2.8);
+    wet = ctx.createGain(); wet.gain.value = 0.4; wet.connect(rev); rev.connect(master);
+    chordBus = ctx.createGain(); chordBus.gain.value = 0.85;
+    const trem = ctx.createOscillator(), td = ctx.createGain(); trem.frequency.value = 4.2; td.gain.value = 0.18;
+    trem.connect(td); td.connect(chordBus.gain); trem.start();
+    chordBus.connect(master); chordBus.connect(wet);
+    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  }
+  function env(g, t, peak, atk, d, rel) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + atk);
+    g.gain.exponentialRampToValueAtTime(peak * 0.35, t + Math.max(atk + 0.02, d));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d + rel);
+  }
+  function bass(t, m) {
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = f(m); o2.type = 'sine'; o2.frequency.value = f(m);
+    lp.type = 'lowpass'; lp.frequency.value = 520;
+    o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(master);
+    env(g, t, 0.42, 0.012, SPB * 0.7, 0.12);
+    o.start(t); o2.start(t); o.stop(t + SPB + 0.2); o2.stop(t + SPB + 0.2);
+  }
+  function rhodes(t, notes, d, vel = 1) {
+    notes.forEach(m => {
+      const o = ctx.createOscillator(), tine = ctx.createOscillator(), g = ctx.createGain(), tg = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f(m); tine.type = 'sine'; tine.frequency.value = f(m) * 4.01;
+      o.connect(g); tine.connect(tg); tg.connect(g); g.connect(chordBus);
+      env(g, t, 0.055 * vel, 0.01, d, 0.5);
+      tg.gain.setValueAtTime(0.5, t); tg.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      o.start(t); tine.start(t); o.stop(t + d + 0.6); tine.stop(t + 0.3);
+    });
+  }
+  function hiss(t, type, freq, q, peak, atk, dec, toWet) {
+    const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noise; s.loop = true; fl.type = type; fl.frequency.value = freq; fl.Q.value = q;
+    s.connect(fl); fl.connect(g); g.connect(master); if (toWet) g.connect(wet);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + atk); g.gain.exponentialRampToValueAtTime(0.0001, t + atk + dec);
+    s.start(t, Math.random() * 0.5); s.stop(t + atk + dec + 0.05);
+  }
+  const ride = (t, v) => hiss(t, 'highpass', 7500, 0.5, 0.07 * v, 0.003, 0.4, true);
+  const brush = t => hiss(t, 'bandpass', 2600, 0.6, 0.035, 0.11, 0.22, false);
+  const crackle = t => hiss(t, 'highpass', 2500, 0.7, 0.03 + Math.random() * 0.03, 0.001, 0.004, false);
+  function horn(t, m, d) {
+    const g = ctx.createGain(), bp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), vib = ctx.createOscillator(), vg = ctx.createGain();
+    bp.type = 'bandpass'; bp.frequency.value = 1350; bp.Q.value = 1.4; lp.type = 'lowpass'; lp.frequency.value = 2600;
+    vib.frequency.value = 5.3; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f(m) * 0.007, t + Math.min(0.4, d));
+    vib.connect(vg);
+    [0, 7].forEach(c => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f(m); o.detune.value = c; vg.connect(o.frequency); o.connect(bp); o.start(t); o.stop(t + d + 0.25); });
+    bp.connect(lp); lp.connect(g); g.connect(master); g.connect(wet);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.11, t + 0.06);
+    g.gain.setValueAtTime(0.09, t + Math.max(0.07, d - 0.05)); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.2);
+    vib.start(t); vib.stop(t + d + 0.25);
+  }
+  function vibes(t, m, d) {
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), g2 = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = f(m); o2.type = 'sine'; o2.frequency.value = f(m) * 4;
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master); g.connect(wet);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.9, d * 1.6));
+    g2.gain.setValueAtTime(0.15, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    o.start(t); o2.start(t); o.stop(t + Math.max(1, d * 1.7)); o2.stop(t + 0.2);
+  }
+  function scheduleBeat(n, t) {
+    const lb = n % 64, b = lb % 32, bar = Math.floor(b / 4), bi = b % 4, sw = SPB * 0.67;
+    bass(t, BASS[bar][bi]);
+    ride(t, bi % 2 ? 1 : 0.7);
+    if (bi % 2) { ride(t + sw, 0.55); brush(t); }
+    if (bar % 2 === 0) { if (bi === 0) rhodes(t, CH[bar], SPB * 1.3); if (bi === 2) rhodes(t + sw, CH[bar], SPB * 0.8, 0.8); }
+    else { if (bi === 1) rhodes(t + sw, CH[bar], SPB * 1.1, 0.9); if (bi === 3) rhodes(t, CH[bar], SPB * 0.5, 0.6); }
+    MEL.filter(e => Math.floor(e[0]) === b).forEach(e => {
+      const st = t + (e[0] - b) * SPB, d = e[1] * SPB;
+      if (lb < 32) horn(st, e[2], d); else vibes(st, e[2] + 12, d);
+    });
+    if (Math.random() < 0.5) crackle(t + Math.random() * SPB);
+  }
+  function tick() { while (nextTime < ctx.currentTime + 0.3) { scheduleBeat(beat, nextTime); nextTime += SPB; beat++; } }
+  function pref() { try { return localStorage.getItem('lonny-music'); } catch (e) { return null; } }
+  function setPref(v) { try { localStorage.setItem('lonny-music', v); } catch (e) {} }
+  function label() { const b = $('#musicBtn'); b.textContent = on ? 'Music: On' : 'Music: Off'; b.setAttribute('aria-pressed', on); }
+  function start() {
+    try { if (!ctx) init(); } catch (e) { return; }
+    ctx.resume(); on = true; label();
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.setValueAtTime(master.gain.value, ctx.currentTime); master.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 1.5);
+    if (!timer) { nextTime = ctx.currentTime + 0.1; timer = setInterval(tick, 50); }
+  }
+  function stop() {
+    on = false; label(); if (!ctx) return;
+    clearInterval(timer); timer = null;
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.setValueAtTime(master.gain.value, ctx.currentTime); master.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.4);
+  }
+  /* ---- character voices: 'muffled' murmur or 'spoken' (device speech) ---- */
+  const VOICE = {
+    lonny:{base:112, rate:.13, spread:2, lp:680, f1:620, vol:.55},
+    fai:{base:148, rate:.10, spread:4, lp:720, f1:700, vol:.5},
+    tony:{base:74, rate:.17, spread:1.5, lp:520, f1:520, vol:.65},
+    mae:{base:215, rate:.115, spread:3, lp:900, f1:820, vol:.45},
+    pang:{base:128, rate:.15, spread:2.5, lp:760, f1:680, vol:.55},
+    ada:{base:195, rate:.13, spread:2.5, lp:1700, f1:800, vol:.5, phone:true},
+  };
+  const SPEAK = {
+    lonny:{pitch:.9, rate:1.0, female:false, n:0},
+    fai:{pitch:1.25, rate:1.12, female:false, n:1},
+    tony:{pitch:.45, rate:.85, female:false, n:2},
+    mae:{pitch:1.1, rate:1.05, female:true, n:0},
+    pang:{pitch:.8, rate:.92, female:false, n:3},
+    ada:{pitch:1.0, rate:.95, female:true, n:1},
+  };
+  let mode = 'muffled';
+  try { const m = localStorage.getItem('lonny-voices'); if (m === '0' || m === 'off') mode = 'off'; else if (m === 'spoken') mode = 'spoken'; } catch (e) {}
+  const canSpeak = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function';
+  function setDuck(down, delay) {
+    if (!duck) return;
+    clearTimeout(duckTimer);
+    const go = () => { const t = ctx.currentTime; duck.gain.cancelScheduledValues(t); duck.gain.setValueAtTime(duck.gain.value, t); duck.gain.linearRampToValueAtTime(down ? 0.2 : 1, t + (down ? 0.15 : 0.8)); };
+    if (delay) duckTimer = setTimeout(go, delay); else go();
+  }
+  function beep(t) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = 1000; o.connect(g); g.connect(voiceBus);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.1, t + 0.01); g.gain.setValueAtTime(0.1, t + 0.45); g.gain.linearRampToValueAtTime(0.0001, t + 0.5);
+    o.start(t); o.stop(t + 0.55);
+  }
+  function murmur(who, text) {
+    const p = VOICE[who]; if (!p || !ctx || ctx.state !== 'running') return null;
+    const now = ctx.currentTime + 0.03;
+    const line = ctx.createGain(); line.connect(voiceBus);
+    const osc = ctx.createOscillator(); osc.type = 'sawtooth';
+    const j1 = ctx.createOscillator(), jg1 = ctx.createGain(), j2 = ctx.createOscillator(), jg2 = ctx.createGain();
+    j1.frequency.value = 5.4; jg1.gain.value = p.base * 0.006; j2.frequency.value = 1.3; jg2.gain.value = p.base * 0.018;
+    j1.connect(jg1); jg1.connect(osc.frequency); j2.connect(jg2); jg2.connect(osc.frequency);
+    const vowel = ctx.createBiquadFilter(); vowel.type = 'lowpass'; vowel.Q.value = 3; vowel.frequency.value = p.f1;
+    const wall = ctx.createBiquadFilter(); wall.type = 'lowpass'; wall.frequency.value = p.lp; wall.Q.value = 0.5;
+    const wall2 = ctx.createBiquadFilter(); wall2.type = 'lowpass'; wall2.frequency.value = p.lp * 1.3; wall2.Q.value = 0.5;
+    const env = ctx.createGain(); env.gain.value = 0;
+    osc.connect(vowel); vowel.connect(wall); wall.connect(wall2); wall2.connect(env);
+    let out = env;
+    if (p.phone) { const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 380; env.connect(hp); out = hp; }
+    const vg = ctx.createGain(); vg.gain.value = p.vol; out.connect(vg); vg.connect(line);
+    let t = now;
+    osc.frequency.setValueAtTime(p.base * 1.1, now);
+    const sentences = text.match(/[^.!?]+[.!?]*/g) || [text];
+    sentences.forEach(sen => {
+      const words = sen.trim().split(/\s+/).filter(Boolean); if (!words.length) return;
+      const syl = [];
+      words.forEach(w => { const n = Math.max(1, Math.round(w.replace(/[^A-Za-z0-9]/g, '').length / 2.8)); for (let i = 0; i < n; i++) syl.push({end: i === n - 1, w}); });
+      const N = syl.length, q = /\?\s*$/.test(sen), ex = /!\s*$/.test(sen);
+      syl.forEach((sy, i) => {
+        const prog = i / Math.max(1, N - 1), stress = Math.random() < 0.3;
+        let semi = 2 - prog * 4 + (Math.random() * 2 - 1) * p.spread * 0.5;
+        if (stress) semi += 1.5;
+        if (ex && stress) semi += 2;
+        if (q && i >= N - 2) semi += i === N - 1 ? 6 : 3;
+        const d = p.rate * (0.75 + Math.random() * 0.6) * (stress ? 1.3 : 1);
+        osc.frequency.setTargetAtTime(p.base * Math.pow(2, semi / 12), t, 0.045);
+        env.gain.setTargetAtTime(stress ? 1 : 0.6 + Math.random() * 0.2, t, 0.02);
+        vowel.frequency.setTargetAtTime(p.f1 * (0.6 + Math.random() * 0.9), t, 0.035);
+        env.gain.setTargetAtTime(sy.end ? 0 : 0.3, t + d * 0.6, sy.end ? 0.03 : 0.025);
+        t += d;
+        if (sy.end) t += /[,;:]$/.test(sy.w) ? 0.18 : 0.035;
+      });
+      t += 0.3;
+    });
+    env.gain.setTargetAtTime(0, t, 0.03);
+    const end = t + 0.3;
+    [osc, j1, j2].forEach(o => { o.start(now); o.stop(end); });
+    let hissSrc = null;
+    if (p.phone) {
+      hissSrc = ctx.createBufferSource(); const hf = ctx.createBiquadFilter(), hg = ctx.createGain();
+      hissSrc.buffer = noise; hissSrc.loop = true; hf.type = 'bandpass'; hf.frequency.value = 2500; hf.Q.value = 0.5; hg.gain.value = 0.01;
+      hissSrc.connect(hf); hf.connect(hg); hg.connect(line); hissSrc.start(now); hissSrc.stop(end);
+    }
+    setDuck(true); setDuck(false, (t - ctx.currentTime) * 1000 + 600);
+    return {
+      stop() {
+        const n = ctx.currentTime;
+        line.gain.cancelScheduledValues(n); line.gain.setValueAtTime(line.gain.value, n); line.gain.linearRampToValueAtTime(0, n + 0.05);
+        try { [osc, j1, j2].forEach(o => o.stop(n + 0.08)); if (hissSrc) hissSrc.stop(n + 0.08); } catch (e) {}
+        setDuck(false, 500);
+      }
+    };
+  }
+  let ttsVoices = [];
+  const loadVoices = () => { try { ttsVoices = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); } catch (e) {} };
+  if (canSpeak) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) {} }
+  const FEM = /female|samantha|karen|victoria|zira|susan|serena|moira|tessa|fiona|allison|ava|aria|jenny|libby|sonia|kate|hazel|emma|michelle|natasha|clara/i;
+  const MAL = /\bmale|daniel|alex|fred|david|mark|george|guy|ryan|tom|aaron|arthur|oliver|rishi|james|eric|christopher|brian|william|thomas|roger|liam/i;
+  function pickVoice(sp) {
+    if (!ttsVoices.length) loadVoices();
+    let pool = ttsVoices.filter(v => sp.female ? FEM.test(v.name) : (!FEM.test(v.name) && MAL.test(v.name)));
+    if (!pool.length) pool = ttsVoices;
+    if (!pool.length) return null;
+    const good = pool.filter(v => /natural|neural|enhanced|premium|google/i.test(v.name));
+    const list = good.length > sp.n ? good : pool;
+    return list[sp.n % list.length];
+  }
+  let curUtt = null;
+  function spoken(who, text) {
+    const sp = SPEAK[who]; if (!sp || !canSpeak) return null;
+    const clean = text.replace(/HK\$(\d+)/g, '$1 Hong Kong dollars').replace(/\$(\d+)/g, '$1 dollars').replace(/\.\.\./g, ', ');
+    const u = new SpeechSynthesisUtterance(clean);
+    const v = pickVoice(sp); if (v) { u.voice = v; u.lang = v.lang; }
+    u.pitch = sp.pitch; u.rate = sp.rate; u.volume = 1;
+    let res; const done = new Promise(r => { res = r; });
+    const fin = () => { res(); if (curUtt === u) { curUtt = null; setDuck(false, 400); } };
+    u.onend = fin; u.onerror = fin;
+    try { speechSynthesis.cancel(); } catch (e) {}
+    curUtt = u; setDuck(true);
+    try { speechSynthesis.speak(u); } catch (e) { fin(); }
+    return { done, stop() { if (curUtt === u) { curUtt = null; try { speechSynthesis.cancel(); } catch (e) {} setDuck(false, 400); } res(); } };
+  }
+  function voice(who, text) {
+    if (mode === 'off') return null;
+    if (who === 'narr') { if (/^BEEP/.test(text) && ctx && ctx.state === 'running') { setDuck(true); beep(ctx.currentTime + 0.03); setDuck(false, 900); } return null; }
+    if (mode === 'spoken' && canSpeak) return spoken(who, text);
+    return murmur(who, text);
+  }
+  function voiceLabel() { const b = $('#voiceBtn'); b.textContent = 'Voices: ' + (mode === 'off' ? 'Off' : mode === 'spoken' ? 'Spoken' : 'Muffled'); b.setAttribute('aria-pressed', mode !== 'off'); }
+  function sfx(type) {
+    try { if (!ctx) init(); if (ctx.state !== 'running') ctx.resume(); } catch (e) { return; }
+    const t = ctx.currentTime + 0.01;
+    const burst = (ft, fq, peak, dec) => { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noise; fl.type = ft; fl.frequency.value = fq; s.connect(fl); fl.connect(g); g.connect(voiceBus);
+      g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dec); s.start(t, Math.random() * 0.5); s.stop(t + dec + 0.02); return fl; };
+    if (type === 'hit') {
+      burst('lowpass', 900, 0.6, 0.14);
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.16);
+      o.connect(g); g.connect(voiceBus); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); o.start(t); o.stop(t + 0.2);
+    } else if (type === 'block') {
+      burst('highpass', 1800, 0.25, 0.06);
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = 320;
+      o.connect(g); g.connect(voiceBus); g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); o.start(t); o.stop(t + 0.1);
+    } else if (type === 'whoosh') {
+      const fl = burst('bandpass', 700, 0.12, 0.16); fl.Q.value = 1.5; fl.frequency.setValueAtTime(700, t); fl.frequency.exponentialRampToValueAtTime(2600, t + 0.14);
+    } else if (type === 'bell') {
+      [0, 0.25, 0.5].forEach(d => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = 1320;
+        o.connect(g); g.connect(voiceBus); g.gain.setValueAtTime(0.18, t + d); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.4); o.start(t + d); o.stop(t + d + 0.45); });
+    }
+  }
+  return {
+    sfx,
+    toggle() { if (on) { stop(); setPref('0'); } else { start(); setPref('1'); } },
+    auto() { try { if (!ctx) init(); ctx.resume(); } catch (e) {} if (!on && pref() !== '0') start(); },
+    voice,
+    toggleVoices() { const order = canSpeak ? ['muffled','spoken','off'] : ['muffled','off']; mode = order[(order.indexOf(mode) + 1) % order.length]; try { localStorage.setItem('lonny-voices', mode); } catch (e) {} if (mode !== 'spoken' && canSpeak) { try { speechSynthesis.cancel(); } catch (e) {} } voiceLabel(); try { if (!ctx) init(); ctx.resume(); } catch (e) {} },
+    voiceLabel,
+  };
+})();
+$('#musicBtn').addEventListener('click', () => Music.toggle());
+$('#voiceBtn').addEventListener('click', () => Music.toggleVoices());
+Music.voiceLabel();
+
+/* ---------------- Fights (block the wind-up, punch the open side) ---------------- */
+const FOES = {
+  tony:{name:'Big Tony', hp:100, dmg:14, wind:800, w:40, coat:'#1c1c26', pants:'#101015', shirt:'#ececec', skin:'#c58c62',
+    head:s => `<ellipse cx="0" cy="-150" rx="24" ry="26" fill="${s}"/><ellipse cx="-6" cy="-168" rx="8" ry="4" fill="#e0aa80"/><rect x="-4" y="-158" width="28" height="9" rx="3" fill="#060606"/><path d="M6 -136 L18 -136" stroke="#7a4b30" stroke-width="3"/>`},
+  knuckles:{name:'Knuckles Lau', hp:90, dmg:12, wind:620, w:31, coat:'#b3262e', pants:'#1d1d1d', shirt:'#111111', skin:'#e2b48c',
+    head:s => `<ellipse cx="0" cy="-146" rx="18" ry="21" fill="${s}"/><path d="M-18 -150 Q-16 -172 4 -170 Q18 -168 18 -156 L10 -160 Q-4 -164 -10 -150 L-14 -126 Q-21 -136 -18 -150Z" fill="#1a1a1a"/><circle cx="9" cy="-148" r="2" fill="#111"/><path d="M3 -155 L15 -151" stroke="#111" stroke-width="3"/><path d="M6 -135 L14 -136" stroke="#7a3d2a" stroke-width="2"/><path d="M13 -146 L16 -139" stroke="#a5544a" stroke-width="1.5"/>`,
+    extra:'<path d="M-12 -120 Q0 -104 12 -120" stroke="#e0b84a" stroke-width="3" fill="none"/>'},
+};
+const FPOSE = {
+  guardHigh:{F:{e:[10,22], h:[14,-14]}, B:{e:[22,26], h:[46,-6]}},
+  guardLow:{F:{e:[14,30], h:[26,46]}, B:{e:[26,30], h:[50,38]}},
+  windHigh:{F:{e:[-14,-18], h:[-34,-36]}, B:{e:[22,26], h:[46,-6]}},
+  windLow:{F:{e:[-12,30], h:[-32,46]}, B:{e:[26,30], h:[50,38]}},
+  punchHigh:{F:{e:[36,-2], h:[72,-6]}, B:{e:[22,26], h:[46,-6]}},
+  punchLow:{F:{e:[36,26], h:[72,32]}, B:{e:[26,30], h:[50,38]}},
+  hurt:{F:{e:[-6,-28], h:[-14,-56]}, B:{e:[-20,-24], h:[-30,-52]}},
+};
+FPOSE.ko = FPOSE.hurt;
+function fighterSVG(kind, pose) {
+  const f = FOES[kind], sx = f.w - 8, SF = [sx, -118], SB = [-sx, -118], P = FPOSE[pose] || FPOSE.guardHigh;
+  const ln = (a, b, c, w) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const arm = (s, o) => { const e = [s[0] + o.e[0], s[1] + o.e[1]], h = [s[0] + o.h[0], s[1] + o.h[1]];
+    return ln(s, e, '#000', 22) + ln(s, e, f.coat, 20) + ln(e, h, '#000', 18) + ln(e, h, f.coat, 16) + `<circle cx="${h[0]}" cy="${h[1]}" r="9.5" fill="${f.skin}" stroke="#000" stroke-width="1.2"/>`; };
+  const body = `<path d="M-14 -62 L-30 0 L-16 0 L-2 -50Z" fill="${f.pants}"/><path d="M6 -62 L24 0 L38 0 L22 -62Z" fill="${f.pants}"/>
+    <rect x="-34" y="-5" width="22" height="7" rx="3" fill="#000"/><rect x="20" y="-5" width="24" height="7" rx="3" fill="#000"/>
+    <path d="M${-f.w} -122 Q0 -130 ${f.w} -122 L${f.w - 14} -60 L${-(f.w - 14)} -60Z" fill="${f.coat}"/>
+    <path d="M-9 -126 L9 -126 L0 -98Z" fill="${f.shirt}"/>${f.extra || ''}
+    <rect x="-8" y="-130" width="16" height="10" fill="${f.skin}"/>${f.head(f.skin)}`;
+  const inner = body + arm(SB, P.B) + arm(SF, P.F);
+  return pose === 'ko' ? `<g transform="rotate(-80)">${inner}</g>` : pose === 'hurt' ? `<g transform="rotate(-8)">${inner}</g>` : inner;
+}
+let fightGen = 0, fightKey = null;
+function fight(kind) {
+  return new Promise(resolve => {
+    const foe = FOES[kind], gen = ++fightGen, LX = 320, FX = 500, timers = [];
+    let php = 100, fhp = foe.hp, pGuard = 'high', pPunch = null, pCool = 0, pHurt = false, pDown = false;
+    let fGuard = 'high', fPose = 'guardHigh', fState = 'idle', fOpen = false, atkId = 0, fx = null, over = false, victory = false;
+    const later = (fn, ms) => timers.push(setTimeout(() => { if (gen === fightGen && !over) fn(); }, ms));
+    const cap = h => h === 'high' ? 'High' : 'Low';
+    const svg = $('#fightSvg'), stage = $('#stage');
+    const msg = t => { $('#fightMsg').textContent = t; };
+    function draw() {
+      const lf = victory ? 'pose0' : pDown ? 'fHurt' : pPunch ? (pPunch === 'high' ? 'fPH' : 'fPL') : pHurt ? 'fHurt' : pGuard === 'high' ? 'fGH' : 'fGL';
+      const lrot = pDown ? 'rotate(-70)' : pHurt ? 'rotate(-6)' : '';
+      let fxs = '';
+      if (fx) fxs = `<g><polygon points="${Array.from({length:16}, (_, i) => { const a = i * Math.PI / 8, r = i % 2 ? 18 : 40; return (fx.x + Math.cos(a) * r * 1.4) + ',' + (fx.y + Math.sin(a) * r); }).join(' ')}" fill="${fx.bg}" stroke="#000" stroke-width="2"/>
+        <text x="${fx.x}" y="${fx.y + 10}" font-family="Bungee, Impact, sans-serif" font-size="28" text-anchor="middle" fill="${fx.c}" stroke="#000" stroke-width="1.5">${fx.t}</text></g>`;
+      svg.innerHTML = `<ellipse cx="410" cy="402" rx="230" ry="14" fill="#000" opacity=".35"/>
+        <g transform="translate(${LX} 400) scale(1.35)"><g transform="${lrot}">${lonnySVG(lf)}</g></g>
+        <g transform="translate(${FX} 400) scale(-1.35 1.35)">${fighterSVG(kind, fPose)}</g>${fxs}`;
+      $('#hpL').style.width = Math.max(0, php) + '%';
+      $('#hpF').style.width = Math.max(0, fhp / foe.hp * 100) + '%';
+      document.querySelectorAll('#fightPanel [data-f]').forEach(b => b.classList.toggle('on', (b.dataset.f === 'bh' && pGuard === 'high') || (b.dataset.f === 'bl' && pGuard === 'low')));
+    }
+    const shake = () => { stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); };
+    const fxAt = (t, x, y, c, bg) => { fx = {t, x, y, c, bg}; later(() => { fx = null; draw(); }, 320); };
+    function think() {
+      if (fState !== 'idle') return;
+      if (Math.random() < 0.58) attack(Math.random() < 0.5 ? 'high' : 'low', false);
+      else { fGuard = fGuard === 'high' ? 'low' : 'high'; fPose = 'guard' + cap(fGuard); draw(); later(think, 650 + Math.random() * 700); }
+    }
+    function attack(h, quick) {
+      const id = ++atkId; fState = 'wind'; fPose = 'wind' + cap(h);
+      msg(`${foe.name} winds up ${h === 'high' ? 'HIGH' : 'LOW'}!`); draw();
+      later(() => strike(h, id), quick ? foe.wind * 0.7 : foe.wind);
+    }
+    function strike(h, id) {
+      if (id !== atkId || fState !== 'wind') return;
+      fState = 'strike'; fPose = 'punch' + cap(h); Music.sfx('whoosh');
+      const y = h === 'high' ? 215 : 290;
+      if (pGuard === h && !pPunch) {
+        Music.sfx('block'); fxAt('BLOCK', LX + 55, y, '#8fd9c4', '#1c3b34'); msg(`Blocked! ${foe.name} is wide open!`);
+        fOpen = true; later(() => { fOpen = false; }, 850);
+      } else {
+        php -= foe.dmg; pHurt = true; Music.sfx('hit'); shake(); fxAt('POW', LX + 45, y, '#ffe27a', '#b3262e');
+        msg(pGuard !== h ? `Ouch! You were blocking ${pGuard}.` : 'Ouch! Caught mid-swing.');
+      }
+      draw();
+      later(() => {
+        pHurt = false;
+        if (php <= 0) return end(false);
+        fState = 'idle'; fPose = 'guard' + cap(fGuard); draw(); later(think, 450 + Math.random() * 600);
+      }, 320);
+    }
+    function punch(h) {
+      if (over || pPunch || Date.now() < pCool || pHurt) return;
+      pPunch = h; pCool = Date.now() + 430; Music.sfx('whoosh');
+      const y = h === 'high' ? 210 : 290;
+      let dmg = 0;
+      if (fState === 'wind') { dmg = 11; atkId++; fState = 'idle'; msg('Interrupted him mid-swing!'); }
+      else if (fOpen) { dmg = 18; fOpen = false; msg('Counter-punch!'); }
+      else if (fState === 'strike') { dmg = 0; }
+      else if (fGuard === h) {
+        Music.sfx('block'); fxAt('BLOCK', FX - 55, y, '#8fd9c4', '#1c3b34'); msg(`${foe.name} blocks ${h}. Try ${h === 'high' ? 'low' : 'high'}.`);
+        if (Math.random() < 0.35) later(() => { if (fState === 'idle') attack(Math.random() < 0.5 ? 'high' : 'low', true); }, 300);
+      } else { dmg = 9; msg(['Nice jab!', 'Right on the button!', 'He felt that one.'][Math.floor(Math.random() * 3)]); }
+      if (dmg) {
+        fhp -= dmg; Music.sfx('hit'); shake(); fxAt(dmg > 12 ? 'BAM!' : 'POW', FX - 50, y, '#ffe27a', '#b3262e');
+        fPose = 'hurt'; fState = 'stun';
+        later(() => { if (fhp > 0) { fState = 'idle'; fPose = 'guard' + cap(fGuard); draw(); later(think, 400 + Math.random() * 500); } }, 380);
+      }
+      draw();
+      later(() => { pPunch = null; draw(); if (fhp <= 0) end(true); }, 200);
+    }
+    function guard(h) { if (over) return; pGuard = h; draw(); }
+    function end(win) {
+      over = true; timers.forEach(clearTimeout);
+      if (win) { fPose = 'ko'; victory = true; msg(`K.O.! ${foe.name} is down for the count.`); }
+      else { pDown = true; msg('Lonny hits the canvas.'); }
+      Music.sfx('bell'); draw();
+      setTimeout(() => {
+        document.removeEventListener('keydown', fightKey, true); fightKey = null;
+        $('#fight').hidden = true; $('#fightPanel').hidden = true; deckEl.hidden = false;
+        stage.classList.remove('fighting', 'fight-' + kind, 'shake');
+        resolve(win ? 'win' : 'lose');
+      }, 1700);
+    }
+    fightKey = e => {
+      const k = e.key.toLowerCase(), map = {q:() => punch('high'), a:() => punch('low'), w:() => guard('high'), s:() => guard('low'), arrowup:() => guard('high'), arrowdown:() => guard('low')};
+      if (map[k]) { e.preventDefault(); e.stopPropagation(); map[k](); }
+    };
+    document.addEventListener('keydown', fightKey, true);
+    $('#fightPanel').onclick = e => { const f = e.target.dataset && e.target.dataset.f; if (!f) return; ({ph:() => punch('high'), pl:() => punch('low'), bh:() => guard('high'), bl:() => guard('low')})[f](); };
+    $('#foeName').textContent = foe.name;
+    stage.classList.add('fighting', 'fight-' + kind);
+    deckEl.hidden = true; dlgEl.hidden = true; $('#fightPanel').hidden = false; $('#fight').hidden = false;
+    msg(`${foe.name} squares up. Put 'em up, Lonny!`); Music.sfx('bell'); draw();
+    later(think, 1200);
+  });
+}
+
+/* ---------------- Flexing: after 15s idle, or click Lonny ---------------- */
+const QUIPS = {
+  pose0:["These guns have been fully audited.", "Double entry. Double biceps."],
+  pose1:["Most muscular. Also most solvent.", "Grrr. That's the sound of a balanced ledger."],
+  pose2:["Lat spread. Like a spreadsheet, but wider.", "Wings like a corporate jet. Paid for legally."],
+  pose3:["Never skip leg day. Or a footnote.", "This one's tax deductible. Probably."],
+  pose4:["Is it worth it? Every penny.", "Relaxed. Like a well-reconciled account."],
+};
+const CLASSIC_QUIPS = ["Balance sheets and biceps. Both need daily reconciliation.", "These guns have been fully audited.", "Never skip leg day. Or a footnote.", "Is it tax deductible? No. Is it worth it? Yes.", "Debits on the left. Biceps on the right. And left."];
+let lastQuip = '';
+function nextQuip(pose) {
+  const pool = CLASSIC_QUIPS.concat(QUIPS[pose] || []).filter(q => q !== lastQuip);
+  lastQuip = rnd(pool); return lastQuip;
+}
+const POSE_ORDER = ['pose0', 'pose1', 'pose2', 'pose3', 'pose4'];
+let poseIdx = 0, flexing = false, flexGen = 0, idleT = null;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function resetIdle() { clearTimeout(idleT); idleT = setTimeout(() => doFlex(), 15000); }
+function setFrame(f) { const g = document.getElementById('lonny'); if (g) g.querySelector('.flip').innerHTML = lonnySVG(f); }
+function canFlex() {
+  const g = document.getElementById('lonny');
+  return g && !busy && !skip && !flexing && !g.classList.contains('walking') && $('#title').hidden && $('#keypad').hidden && $('#ending').hidden && dlgEl.hidden;
+}
+async function doFlex() {
+  if (!canFlex()) { resetIdle(); return; }
+  flexing = true; const gen = ++flexGen; clearTimeout(idleT);
+  const live = () => gen === flexGen;
+  const g = document.getElementById('lonny');
+  for (const f of ['off1', 'off2', 'off3', 'toss']) { if (!live()) return; setFrame(f); await wait(110); }
+  if (!live()) return;
+  const pose = POSE_ORDER[poseIdx]; poseIdx = (poseIdx + 1) % POSE_ORDER.length;
+  setFrame(pose); g.classList.add('pump');
+  await Promise.all([say('lonny', nextQuip(pose)), wait(1600)]);
+  if (!live()) return;
+  g.classList.remove('pump');
+  for (const f of ['toss', 'off3', 'off2', 'off1', 'dressed']) { if (!live()) return; setFrame(f); await wait(110); }
+  if (!live()) return;
+  flexing = false; resetIdle();
+}
+function cancelFlex() {
+  if (!flexing) return;
+  flexGen++; flexing = false;
+  const g = document.getElementById('lonny'); if (g) g.classList.remove('pump');
+  setFrame('dressed');
+}
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => resetIdle(), true));
+
+/* ---------------- Input ---------------- */
+verbsEl.addEventListener('click', e => { const v = e.target.dataset.v; if (!v || busy) return; verb = v; item = null; renderVerbs(); renderInv(); updateSentence(); });
+invEl.addEventListener('click', e => { const s = e.target.closest('[data-item]'); if (s) invClick(s.dataset.item); });
+invEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const s = e.target.closest('[data-item]'); if (s) { e.preventDefault(); invClick(s.dataset.item); } } });
+invEl.addEventListener('mouseover', e => { const s = e.target.closest('[data-item]'); hover = s ? 'i:' + s.dataset.item : null; updateSentence(); });
+invEl.addEventListener('mouseleave', () => { hover = null; updateSentence(); });
+sceneEl.addEventListener('mouseover', e => { const t = e.target.closest('[data-hs]'); hover = e.target.closest('#lonny') ? 'lonny' : t ? t.dataset.hs : null; updateSentence(); });
+sceneEl.addEventListener('mouseleave', () => { hover = null; updateSentence(); });
+$('#stage').addEventListener('click', e => {
+  const onLonny = e.target.closest && e.target.closest('#lonny');
+  if (flexing) { cancelFlex(); if (skip) skip(); return; }
+  if (skip) { skip(); return; }
+  if (busy) return;
+  if (onLonny) { resetVerb(); doFlex(); return; }
+  const t = e.target.closest('[data-hs]');
+  if (t) { const h = SC[S.scene].hs.find(h => h.id === t.dataset.hs); hover = t.dataset.hs; updateSentence(); if (h) run(() => act(h)); return; }
+  if (e.target.closest('#scene svg')) {
+    const r = sceneEl.querySelector('svg').getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width * 800;
+    resetVerb(); run(() => walkTo(x));
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && skip) skip(); if (e.key === '.' && skip) skip(); });
+$('#hintBtn').addEventListener('click', () => { if (busy) return; run(() => say('narr', 'HINT: ' + hint())); });
+$('#restartBtn').addEventListener('click', () => { if (busy) return; startNew(); });
+$('#againBtn').addEventListener('click', () => { $('#ending').hidden = true; startNew(); });
+$('#newBtn').addEventListener('click', () => { Music.auto(); $('#title').hidden = true; startNew(); });
+$('#contBtn').addEventListener('click', () => { Music.auto(); const v = load(); if (v) S = v; $('#title').hidden = true; resetVerb(); render(); });
+
+function startNew() {
+  S = fresh(); resetVerb(); render(); save();
+  run(async () => {
+    await say('narr', "Sheung Wan, Hong Kong. 11:47 p.m. It's raining, which is how you know it's a mystery.");
+    await say('lonny', "Lonny Yomnitz. Forensic accountant. I find the money people hide, and the lies they tell about it.");
+    await say('lonny', "Tonight my bourbon bottle is empty and my answering machine is blinking. Only one of those is a good sign.");
+  });
+}
+
+document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => e.stopPropagation()));
+buildKeypad(); renderVerbs(); renderInv(); render(); updateSentence();
+if (load()) $('#contBtn').hidden = false;
+resetIdle();
+})();
+</script>
+</body>
+</html>

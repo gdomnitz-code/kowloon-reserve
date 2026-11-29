@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Kowloon Reserve Walkthrough</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=VT323&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* Layout: a single case-file column; each step is a sealed envelope (details) so readers only open what they need. Deliberately single dark look, matching the game. */
+:root{
+  --night:#110e1c; --panel:#1c1730; --panel-2:#272040; --ink:#efe6d8; --dim:#a69cbd;
+  --neon:#ff4f7b; --amber:#f2b043; --jade:#3fd0a8; --edge:#3b3157;
+  --f-title:"Bungee","Impact",sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"VT323","Courier New",monospace;
+  color-scheme:dark;
+}
+html,body{background:var(--night);color:var(--ink)}
+body{font-family:var(--f-body);font-size:17px;line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+main{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+header{display:flex;flex-direction:column;gap:10px}
+.eyebrow{font-family:var(--f-mono);font-size:20px;color:var(--neon);letter-spacing:.12em}
+h1{font-family:var(--f-title);font-weight:400;color:var(--amber);font-size:clamp(30px,7vw,52px);line-height:1;margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--ink);max-width:62ch}
+.play{align-self:flex-start;font-family:var(--f-mono);font-size:22px;color:var(--night);background:var(--jade);padding:4px 14px;border-radius:4px;text-decoration:none}
+.play:hover,.play:focus-visible{background:var(--amber);outline:none}
+.note{font-family:var(--f-mono);font-size:19px;color:var(--dim);margin:0}
+
+section{display:flex;flex-direction:column;gap:10px}
+h2{font-family:var(--f-title);font-weight:400;font-size:22px;color:var(--ink);margin:0;display:flex;gap:12px;align-items:baseline;text-wrap:balance}
+h2 .ch{font-family:var(--f-mono);font-size:20px;color:var(--neon);letter-spacing:.08em;white-space:nowrap}
+.where{margin:0;color:var(--dim)}
+
+details{background:var(--panel);border:2px solid var(--edge);border-radius:6px}
+details[open]{border-color:var(--amber)}
+summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style:none;display:flex;gap:10px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";color:var(--amber);font-family:var(--f-mono);font-size:20px}
+details[open] summary::before{content:"▾"}
+summary:focus-visible{outline:2px solid var(--jade);outline-offset:2px}
+.body{padding:0 16px 14px 34px;display:flex;flex-direction:column;gap:8px}
+.body p,.body ol,.body ul{margin:0}
+.body ol,.body ul{padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.verb{font-family:var(--f-mono);font-size:19px;color:var(--jade);background:var(--panel-2);padding:0 6px;border-radius:3px;white-space:nowrap}
+.item{color:var(--amber);font-weight:600}
+.say{color:#ffd9a8;font-style:italic}
+.code{font-family:var(--f-mono);font-size:26px;color:#5dffb0;background:#0b2a1f;padding:0 10px;border-radius:3px;letter-spacing:.2em}
+
+table{border-collapse:collapse;width:100%;font-size:16px}
+.tablewrap{overflow-x:auto}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--edge);vertical-align:top}
+th{font-family:var(--f-mono);font-size:18px;color:var(--dim);font-weight:400;letter-spacing:.06em}
+
+.evidence{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.ev{background:var(--panel);border:2px dashed var(--edge);border-radius:6px;padding:10px 12px;min-width:0}
+.ev b{display:block;color:var(--amber);font-family:var(--f-mono);font-size:21px;font-weight:400}
+.ev span{color:var(--dim);font-size:15px}
+footer{color:var(--dim);font-family:var(--f-mono);font-size:18px;text-align:center}
+</style>
+</head>
+<body>
+
+<main>
+  <header>
+    <div class="eyebrow">CASE FILE · SPOILERS INSIDE THE ENVELOPES</div>
+    <h1>The Kowloon Reserve Walkthrough</h1>
+    <p class="lede">A complete solution for <em>Lonny Yomnitz in The Kowloon Reserve</em>. Each step is sealed. Open only the ones you're stuck on.</p>
+    <a class="play" href="index.html">Play the game ▸</a>
+    <p class="note">Stuck in-game? The Hint button names your next step without spoiling the rest.</p>
+  </header>
+
+  <section>
+    <h2><span class="ch">HOW TO PLAY</span>Controls</h2>
+    <details open>
+      <summary>Verbs, items and talking</summary>
+      <div class="body">
+        <ul>
+          <li>Pick a verb (<span class="verb">Look at</span>, <span class="verb">Pick up</span>, <span class="verb">Use</span>, <span class="verb">Talk to</span>), then click something in the scene. With <span class="verb">Walk to</span> selected, clicking an object looks at it.</li>
+          <li>To use an item on something, click the item in your inventory, then click the target. Click two inventory items in a row to combine them.</li>
+          <li>Click anywhere to skip a line of dialogue.</li>
+          <li>Leave Lonny alone for 15 seconds, or click him, and he flexes. It does nothing for the case. It's very important anyway.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <h2><span class="ch">EVIDENCE</span>What you need to win</h2>
+    <div class="evidence">
+      <div class="ev"><b>Barrel stamp</b><span>Loupe on the display cask in the bar</span></div>
+      <div class="ev"><b>Flask sample</b><span>Taste the Reserve, then fill your flask</span></div>
+      <div class="ev"><b>Audited ledger</b><span>Calculator on Pang's ledger</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="ch">PART 1</span>Lonny's office</h2>
+    <p class="where">Sheung Wan, 11:47 p.m. You can't leave until you've heard the message and read the file.</p>
+    <details>
+      <summary>Listen to the answering machine</summary>
+      <div class="body"><p><span class="verb">Use</span> the blinking answering machine on the desk. Ada Chau explains the case: her late husband made 200 bottles of Kowloon Reserve 1997, and a bar is selling far more.</p></div>
+    </details>
+    <details>
+      <summary>Read the case file</summary>
+      <div class="body"><p><span class="verb">Pick up</span> the envelope on the floor by the door. You get the <span class="item">case file</span>: 12,000 bottles sold this year.</p></div>
+    </details>
+    <details>
+      <summary>Collect your tools before leaving</summary>
+      <div class="body">
+        <ol>
+          <li><span class="verb">Pick up</span> the <span class="item">calculator</span> on the desk.</li>
+          <li><span class="verb">Pick up</span> the <span class="item">hip flask</span> on the shelf next to the empty bottle.</li>
+          <li><span class="verb">Pick up</span> Gerald the cactus. Ouch. You get the <span class="item">small key</span> hidden in his pot.</li>
+          <li>Use the key on the filing cabinet to get your <span class="item">jeweller's loupe</span>.</li>
+          <li><span class="verb">Use</span> the door to go to Lan Kwai Fong.</li>
+        </ol>
+        <p>You can come back for anything you forgot. The office is one click left of the street.</p>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <h2><span class="ch">PART 2</span>Lan Kwai Fong</h2>
+    <p class="where">Uncle Fai's curry fishball stall and Big Tony guarding The Copper Still.</p>
+    <details>
+      <summary>Get a coin from Uncle Fai</summary>
+      <div class="body">
+        <ol>
+          <li><span class="verb">Talk to</span> Uncle Fai and ask <span class="say">"How's business?"</span> His cash box doesn't balance.</li>
+          <li>Choose <span class="say">"Let me look at your books."</span> (or use the calculator on him). You need the calculator.</li>
+          <li>He's been ringing up five-dollar coins as tens. He thanks you with a <span class="item">HK$5 coin</span>.</li>
+        </ol>
+        <p>Ask him about The Copper Still for gossip on Victor Pang.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Get past Big Tony: the bourbon quiz</summary>
+      <div class="body">
+        <p><span class="verb">Talk to</span> Big Tony and choose <span class="say">"Bring it on."</span> Answer:</p>
+        <div class="tablewrap"><table>
+          <tr><th>Question</th><th>Answer</th></tr>
+          <tr><td>Minimum corn in the mash</td><td>51 percent</td></tr>
+          <tr><td>What it must age in</td><td>New charred oak containers</td></tr>
+          <tr><td>Where it can be made</td><td>Anywhere in the United States</td></tr>
+        </table></div>
+        <p>One wrong answer ends the quiz, but you can retry as many times as you like. The answers are shuffled each time.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Or get past Big Tony with your fists</summary>
+      <div class="body">
+        <p>Choose <span class="say">"How about we settle this with fists?"</span> Win and he lets you in. Lose and nothing bad happens; try again or take the quiz. See the fight tips below.</p>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <h2><span class="ch">PART 3</span>The Copper Still</h2>
+    <p class="where">Mae behind the bar, the display cask, the jukebox and the PRIVATE door. Do the first three steps in any order.</p>
+    <details>
+      <summary>Taste the "Reserve" and take a sample</summary>
+      <div class="body">
+        <ol>
+          <li><span class="verb">Talk to</span> Mae and order <span class="say">"A pour of the Kowloon Reserve, please."</span> It's six-month-old grain whiskey with caramel colouring.</li>
+          <li>Click the <span class="item">hip flask</span>, then click Mae. She fills it: <span class="item">flask of "Reserve"</span>.</li>
+        </ol>
+        <p>If Mae is dancing, talking to her makes her stop and serve you.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Read the small print on the cask</summary>
+      <div class="body"><p>Click the <span class="item">loupe</span>, then the display cask. The cooperage stamp says the barrel was built in 2025. A 1997 bourbon can't come out of a 2025 barrel.</p></div>
+    </details>
+    <details>
+      <summary>Distract Mae</summary>
+      <div class="body"><p>Click the <span class="item">HK$5 coin</span>, then the jukebox. Mae dances and stops watching the door. If she stops dancing later, <span class="verb">Use</span> the jukebox again; your coin left credit.</p></div>
+    </details>
+    <details>
+      <summary>The keypad code</summary>
+      <div class="body">
+        <p>Use the loupe on the keypad: the 1, 7 and 9 are worn, and one is used twice. The year on the cask fits.</p>
+        <p>Code: <span class="code">1997</span></p>
+        <p><span class="verb">Use</span> the keypad while Mae is dancing, enter the code, press OK, then go through the door.</p>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <h2><span class="ch">PART 4</span>Pang's office</h2>
+    <details>
+      <summary>Audit the ledger</summary>
+      <div class="body">
+        <ol>
+          <li><span class="verb">Pick up</span> the red ledger on the desk.</li>
+          <li>In your inventory, click the <span class="item">calculator</span>, then the <span class="item">ledger</span>.</li>
+        </ol>
+        <p>Lonny runs Benford's Law. In real-world figures about 30% of amounts start with a 1. Pang's barely do. The sales are invented.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Call the police</summary>
+      <div class="body"><p><span class="verb">Use</span> the gold phone. If you're missing evidence, Lonny tells you which piece. With all three, he calls Inspector Wong and Pang walks in.</p></div>
+    </details>
+    <details>
+      <summary>Fight Knuckles Lau</summary>
+      <div class="body"><p>Pang sets his bodyguard on you. This fight is required, but losing only sends you to round two. Knuckles is faster than Tony and hits a little softer.</p></div>
+    </details>
+    <details>
+      <summary>Confront Victor Pang</summary>
+      <div class="body">
+        <p>Answer each claim with evidence. Wrong answers get mocked, and you try again.</p>
+        <div class="tablewrap"><table>
+          <tr><th>Pang says</th><th>You say</th></tr>
+          <tr><td>It's the genuine 1997.</td><td>Why is your cask stamped "built 2025"?</td></tr>
+          <tr><td>The sales are legitimate.</td><td>Your ledger fails Benford's Law.</td></tr>
+          <tr><td>You can't prove what's in the bottles.</td><td>I have a sample in my flask.</td></tr>
+        </table></div>
+        <p>Case closed.</p>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <h2><span class="ch">FIGHT TIPS</span>Beating Tony and Knuckles</h2>
+    <details>
+      <summary>How the fights work</summary>
+      <div class="body">
+        <ul>
+          <li>Keys: <b>Q</b> punch high, <b>A</b> punch low, <b>W</b> block high, <b>S</b> block low. Buttons work too.</li>
+          <li>Watch the message line. When it says he winds up HIGH or LOW, block at that height.</li>
+          <li>A clean block leaves him wide open for a moment. Punch straight away for double damage.</li>
+          <li>Punch where his guard isn't. Punch into his guard and he may hit back quickly.</li>
+          <li>Punching him during his wind-up interrupts his swing.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <footer>Gerald the cactus endorses none of this.</footer>
+</main>
+</body>
+</html>
